@@ -17,11 +17,24 @@ test "th_07_tier3_atom_tokens_and_css_custom_properties" {
     assert t.atoms.ruler.height_px > 0u32
     assert rgb_eq(t.atoms.hunk.pass, t.success)
     assert rgb_eq(t.atoms.reserve_tick.fill, t.accent)
+    assert rgb_eq(t.atoms.splitter.hairline, t.border_subtle)
+    assert rgb_eq(t.atoms.splitter.hover_track, t.border_strong)
+    assert rgb_eq(t.atoms.splitter.active_accent, t.accent)
+    assert t.atoms.splitter.hit_target_px == 8u32
+    assert t.atoms.splitter.visual_px == 1u32
+    assert rgb_eq(t.atoms.autonomy_badge.read_only_fg, t.info)
+    assert rgb_eq(t.atoms.autonomy_badge.read_only_bg, t.info_soft)
+    assert rgb_eq(t.atoms.autonomy_badge.workspace_fg, t.warning)
+    assert rgb_eq(t.atoms.autonomy_badge.workspace_bg, t.warning_soft)
+    assert rgb_eq(t.atoms.autonomy_badge.unrestricted_fg, t.danger)
+    assert rgb_eq(t.atoms.autonomy_badge.unrestricted_bg, t.danger_soft)
 
     let hc: ThemeTokens = HighContrastTheme.new().tokens()
     assert hc.atoms.button.radius_px == 2u32
     assert hc.border_w_px == 2u32
     assert hc.focus_ring_w_px == 3u32
+    assert hc.atoms.splitter.visual_px == 2u32
+    assert hc.atoms.splitter.hit_target_px == 8u32
 
     let css: str = emit_theme_css_vars(t)
     assert css.contains(":root {")
@@ -45,6 +58,17 @@ test "th_07_tier3_atom_tokens_and_css_custom_properties" {
     assert css.contains("--ui-hunk-current:")
     assert css.contains("--ui-reserve-fill:")
     assert css.contains("--ui-reserve-notch:")
+    assert css.contains("--ui-splitter-hairline: #272e3f;")
+    assert css.contains("--ui-splitter-hover: #3e4860;")
+    assert css.contains("--ui-splitter-active: #dc2626;")
+    assert css.contains("--ui-splitter-hit: 8px;")
+    assert css.contains("--ui-splitter-visual: 1px;")
+    assert css.contains("--ui-autonomy-ro-fg: #38bdf8;")
+    assert css.contains("--ui-autonomy-ro-bg: #0e2536;")
+    assert css.contains("--ui-autonomy-ws-fg: #fbbf24;")
+    assert css.contains("--ui-autonomy-ws-bg: #2b2109;")
+    assert css.contains("--ui-autonomy-unrestricted-fg: #f87171;")
+    assert css.contains("--ui-autonomy-unrestricted-bg: #2e1114;")
     assert css.contains("--ui-chart-s1: #dc2626;")
     assert css.contains("--ui-chart-s8:")
     assert css.contains("--ui-chart-grid:")
