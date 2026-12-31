@@ -18,7 +18,7 @@ pub fn obsidian_theme_into(mut out: ThemeTokens) {
         "Obsidian",
         true,
         "0b0f171218261b24362430473b4c6ee6edf39fb0c87c8ea838bdf808121f34d399fbbf24f87171",
-        "38bdf8fb923cfb923c38bdf80f27402e190b0c2a222a220c2e12180f2740",
+        "38bdf8fb923cfb923c38bdf80f27402e190b0c2a222a220c2e12180f27400f141f1e283ba78bfa1f1838",
         4u32,
     )
 }

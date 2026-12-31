@@ -11,6 +11,12 @@ test "th_07_tier3_atom_tokens_and_css_custom_properties" {
     assert t.border_w_px == 1u32
     assert t.focus_ring_w_px == 2u32
     assert t.opacity_disabled_x100 == 52u32
+    assert t.atoms.edge_tab.active_edge_w_px == 2u32
+    assert rgb_eq(t.atoms.edge_tab.surface, t.bg_rail)
+    assert t.atoms.zone_lock.border_w_px == 1u32
+    assert t.atoms.ruler.height_px > 0u32
+    assert rgb_eq(t.atoms.hunk.pass, t.success)
+    assert rgb_eq(t.atoms.reserve_tick.fill, t.accent)
 
     let hc: ThemeTokens = HighContrastTheme.new().tokens()
     assert hc.atoms.button.radius_px == 2u32
@@ -21,11 +27,24 @@ test "th_07_tier3_atom_tokens_and_css_custom_properties" {
     assert css.contains(":root {")
     assert css.contains("color-scheme: dark;")
     assert css.contains("--ui-bg-canvas: #0b0d12;")
+    assert css.contains("--ui-bg-rail: #101319;")
+    assert css.contains("--ui-border-row: #232938;")
+    assert css.contains("--ui-reason: #a78bfa;")
+    assert css.contains("--ui-reason-soft:")
     assert css.contains("--ui-radius-xl: 16px;")
     assert css.contains("--ui-btn-radius: 4px;")
     assert css.contains("--ui-input-radius: 4px;")
     assert css.contains("--ui-badge-radius: 4px;")
     assert css.contains("--ui-toggle-track-h: 20px;")
+    assert css.contains("--ui-edgetab-bg: #101319;")
+    assert css.contains("--ui-edgetab-edge-w: 2px;")
+    assert css.contains("--ui-zonelock-fg:")
+    assert css.contains("--ui-ruler-minor:")
+    assert css.contains("--ui-ruler-major:")
+    assert css.contains("--ui-hunk-pass:")
+    assert css.contains("--ui-hunk-current:")
+    assert css.contains("--ui-reserve-fill:")
+    assert css.contains("--ui-reserve-notch:")
     assert css.contains("--ui-chart-s1: #dc2626;")
     assert css.contains("--ui-chart-s8:")
     assert css.contains("--ui-chart-grid:")
@@ -33,6 +52,11 @@ test "th_07_tier3_atom_tokens_and_css_custom_properties" {
     assert css.contains("--ui-chart-tick:")
     assert css.contains("--ui-term-bg: #0b0d12;")
     assert css.contains("--ui-term-fg: #f1f5f9;")
+    assert css.contains("--ui-term-overlay-scrim:")
+    assert css.contains("--ui-term-overlay-border:")
+    assert css.contains("--ui-term-dock-edge:")
+    assert css.contains("--ui-term-unpinned-bg:")
+    assert css.contains("--ui-term-minimized-bg:")
 }
 
 test "th_08_atom_override_fluent_builder_css_and_resolution" {

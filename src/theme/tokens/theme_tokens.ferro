@@ -7,8 +7,10 @@ pub struct ThemeTokens {
     pub name: str,
     pub is_dark: bool,
     pub bg_canvas: Rgb,
+    pub bg_rail: Rgb,
     pub bg_surface: Rgb,
     pub bg_elevated: Rgb,
+    pub border_row: Rgb,
     pub border_subtle: Rgb,
     pub border_strong: Rgb,
     pub text_primary: Rgb,
@@ -22,9 +24,11 @@ pub struct ThemeTokens {
     pub info: Rgb,
     pub signal: Rgb,
     pub signal_node: Rgb,
+    pub reason: Rgb,
     pub focus_ring: Rgb,
     pub accent_soft: Rgb,
     pub signal_soft: Rgb,
+    pub reason_soft: Rgb,
     pub success_soft: Rgb,
     pub warning_soft: Rgb,
     pub danger_soft: Rgb,
@@ -60,8 +64,10 @@ pub fn default_theme_tokens() -> ThemeTokens {
         name: "",
         is_dark: false,
         bg_canvas: z,
+        bg_rail: z,
         bg_surface: z,
         bg_elevated: z,
+        border_row: z,
         border_subtle: z,
         border_strong: z,
         text_primary: z,
@@ -75,9 +81,11 @@ pub fn default_theme_tokens() -> ThemeTokens {
         info: z,
         signal: z,
         signal_node: z,
+        reason: z,
         focus_ring: z,
         accent_soft: z,
         signal_soft: z,
+        reason_soft: z,
         success_soft: z,
         warning_soft: z,
         danger_soft: z,
@@ -163,6 +171,19 @@ pub fn populate_theme_tokens_into(
     out.warning_soft = th_tok_pal_rgb(sem, 7u64)
     out.danger_soft = th_tok_pal_rgb(sem, 8u64)
     out.info_soft = th_tok_pal_rgb(sem, 9u64)
+
+    if sem.len() >= 84u64 {
+        out.bg_rail = th_tok_pal_rgb(sem, 10u64)
+        out.border_row = th_tok_pal_rgb(sem, 11u64)
+        out.reason = th_tok_pal_rgb(sem, 12u64)
+        out.reason_soft = th_tok_pal_rgb(sem, 13u64)
+    } else {
+        out.bg_rail = rgb_mix(out.bg_canvas, out.bg_surface, 55u32)
+        out.border_row = rgb_mix(out.bg_surface, out.border_subtle, 70u32)
+        out.reason = if is_dark { Rgb { r: 167u8, g: 139u8, b: 250u8 } } else { Rgb { r: 124u8, g: 58u8, b: 237u8 } }
+        out.reason_soft = if is_dark { Rgb { r: 33u8, g: 25u8, b: 54u8 } } else { Rgb { r: 243u8, g: 232u8, b: 255u8 } }
+    }
+
     out.radius_sm = rad.sm
     out.radius_md = rad.md
     out.radius_lg = rad.lg
@@ -182,7 +203,22 @@ pub fn populate_theme_tokens_into(
     out.border_w_px = brd.default_px
     out.focus_ring_w_px = brd.focus_ring_px
     out.opacity_disabled_x100 = op.disabled_x100
-    out.atoms = default_atom_tokens(is_dark, r_sm)
+    out.atoms = derive_atom_tokens(
+        is_dark,
+        r_sm,
+        out.bg_rail,
+        out.bg_elevated,
+        out.border_row,
+        out.border_subtle,
+        out.border_strong,
+        out.text_secondary,
+        out.text_muted,
+        out.accent,
+        out.success,
+        out.warning,
+        out.danger,
+        out.reason,
+    )
     out.charts = default_chart_tokens(
         is_dark,
         out.accent,
@@ -197,9 +233,12 @@ pub fn populate_theme_tokens_into(
         out.bg_elevated,
         out.text_primary,
     )
-    out.terminal = default_terminal_tokens(
+    out.terminal = derive_terminal_tokens(
         is_dark,
         out.bg_canvas,
+        out.bg_rail,
+        out.bg_elevated,
+        out.border_strong,
         out.text_primary,
         out.text_muted,
         out.accent,

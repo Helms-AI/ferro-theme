@@ -1,4 +1,4 @@
-// Ferro Theme — Tier 3 Per-Atom Theme Default Tokens.
+// Ferro Theme — Tier 3 Per-Atom Theme Default Tokens (Standard + Precision Workstation Atoms).
 namespace theme;
 
 @derive(Copy)
@@ -82,6 +82,57 @@ pub struct TypographyTheme {
 }
 
 @derive(Copy)
+pub struct EdgeTabTheme {
+    pub surface: Rgb,
+    pub border: Rgb,
+    pub grip: Rgb,
+    pub active_edge: Rgb,
+    pub active_edge_w_px: u32,
+    pub width_px: u32,
+    pub radius_px: u32,
+}
+
+@derive(Copy)
+pub struct ZoneLockTheme {
+    pub lock_fg: Rgb,
+    pub allowed_tint: Rgb,
+    pub denied_tint: Rgb,
+    pub reason_fg: Rgb,
+    pub border_w_px: u32,
+}
+
+@derive(Copy)
+pub struct RulerTheme {
+    pub tick_minor: Rgb,
+    pub tick_major: Rgb,
+    pub baseline: Rgb,
+    pub label_fg: Rgb,
+    pub height_px: u32,
+    pub label_size_px: u32,
+}
+
+@derive(Copy)
+pub struct HunkTheme {
+    pub pass: Rgb,
+    pub current: Rgb,
+    pub deferred: Rgb,
+    pub pending: Rgb,
+    pub cell_w_px: u32,
+    pub cell_h_px: u32,
+    pub radius_px: u32,
+}
+
+@derive(Copy)
+pub struct ReserveTickTheme {
+    pub fill: Rgb,
+    pub notch: Rgb,
+    pub tail_hatch: Rgb,
+    pub track_bg: Rgb,
+    pub height_px: u32,
+    pub notch_w_px: u32,
+}
+
+@derive(Copy)
 pub struct AtomThemeTokens {
     pub button: ButtonTheme,
     pub input: InputTheme,
@@ -93,9 +144,29 @@ pub struct AtomThemeTokens {
     pub surface: SurfaceTheme,
     pub focus: FocusTheme,
     pub typography: TypographyTheme,
+    pub edge_tab: EdgeTabTheme,
+    pub zone_lock: ZoneLockTheme,
+    pub ruler: RulerTheme,
+    pub hunk: HunkTheme,
+    pub reserve_tick: ReserveTickTheme,
 }
 
-pub fn default_atom_tokens(is_dark: bool, r_sm: u32) -> AtomThemeTokens {
+pub fn derive_atom_tokens(
+    is_dark: bool,
+    r_sm: u32,
+    bg_rail: Rgb,
+    bg_elevated: Rgb,
+    border_row: Rgb,
+    border_subtle: Rgb,
+    border_strong: Rgb,
+    text_secondary: Rgb,
+    text_muted: Rgb,
+    accent: Rgb,
+    success: Rgb,
+    warning: Rgb,
+    danger: Rgb,
+    reason: Rgb,
+) -> AtomThemeTokens {
     let bw: u32 = if r_sm <= 2u32 { 2u32 } else { 1u32 }
     let ring_w: u32 = if r_sm <= 2u32 { 3u32 } else { 2u32 }
     let head_w: u32 = if is_dark { 600u32 } else { 700u32 }
@@ -160,5 +231,62 @@ pub fn default_atom_tokens(is_dark: bool, r_sm: u32) -> AtomThemeTokens {
             heading_weight: head_w,
             label_weight: 500u32,
         },
+        edge_tab: EdgeTabTheme {
+            surface: bg_rail,
+            border: border_subtle,
+            grip: text_muted,
+            active_edge: accent,
+            active_edge_w_px: 2u32,
+            width_px: 26u32,
+            radius_px: r_sm,
+        },
+        zone_lock: ZoneLockTheme {
+            lock_fg: text_secondary,
+            allowed_tint: success,
+            denied_tint: danger,
+            reason_fg: text_muted,
+            border_w_px: bw,
+        },
+        ruler: RulerTheme {
+            tick_minor: border_row,
+            tick_major: border_strong,
+            baseline: border_subtle,
+            label_fg: text_muted,
+            height_px: 20u32,
+            label_size_px: 10u32,
+        },
+        hunk: HunkTheme {
+            pass: success,
+            current: reason,
+            deferred: warning,
+            pending: border_strong,
+            cell_w_px: 10u32,
+            cell_h_px: 6u32,
+            radius_px: 2u32,
+        },
+        reserve_tick: ReserveTickTheme {
+            fill: accent,
+            notch: warning,
+            tail_hatch: border_strong,
+            track_bg: bg_elevated,
+            height_px: 6u32,
+            notch_w_px: 2u32,
+        },
     }
+}
+
+pub fn default_atom_tokens(is_dark: bool, r_sm: u32) -> AtomThemeTokens {
+    let rail: Rgb = if is_dark { Rgb { r: 16u8, g: 19u8, b: 25u8 } } else { Rgb { r: 243u8, g: 246u8, b: 250u8 } }
+    let elev: Rgb = if is_dark { Rgb { r: 28u8, g: 33u8, b: 46u8 } } else { Rgb { r: 241u8, g: 245u8, b: 249u8 } }
+    let brow: Rgb = if is_dark { Rgb { r: 35u8, g: 41u8, b: 56u8 } } else { Rgb { r: 234u8, g: 239u8, b: 245u8 } }
+    let bsub: Rgb = if is_dark { Rgb { r: 39u8, g: 46u8, b: 63u8 } } else { Rgb { r: 226u8, g: 232u8, b: 240u8 } }
+    let bstr: Rgb = if is_dark { Rgb { r: 62u8, g: 72u8, b: 96u8 } } else { Rgb { r: 148u8, g: 163u8, b: 184u8 } }
+    let tsec: Rgb = if is_dark { Rgb { r: 161u8, g: 173u8, b: 191u8 } } else { Rgb { r: 71u8, g: 85u8, b: 105u8 } }
+    let tmut: Rgb = if is_dark { Rgb { r: 138u8, g: 149u8, b: 170u8 } } else { Rgb { r: 71u8, g: 85u8, b: 105u8 } }
+    let acc: Rgb = if is_dark { Rgb { r: 220u8, g: 38u8, b: 38u8 } } else { Rgb { r: 185u8, g: 28u8, b: 28u8 } }
+    let suc: Rgb = if is_dark { Rgb { r: 52u8, g: 211u8, b: 153u8 } } else { Rgb { r: 21u8, g: 128u8, b: 61u8 } }
+    let wrn: Rgb = if is_dark { Rgb { r: 251u8, g: 191u8, b: 36u8 } } else { Rgb { r: 180u8, g: 83u8, b: 9u8 } }
+    let dng: Rgb = if is_dark { Rgb { r: 248u8, g: 113u8, b: 113u8 } } else { Rgb { r: 185u8, g: 28u8, b: 28u8 } }
+    let rsn: Rgb = if is_dark { Rgb { r: 167u8, g: 139u8, b: 250u8 } } else { Rgb { r: 124u8, g: 58u8, b: 237u8 } }
+    derive_atom_tokens(is_dark, r_sm, rail, elev, brow, bsub, bstr, tsec, tmut, acc, suc, wrn, dng, rsn)
 }

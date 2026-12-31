@@ -17,8 +17,8 @@ pub fn paper_theme_into(mut out: ThemeTokens) {
         "paper",
         "Paper",
         false,
-        "f8fafcfffffff1f5f9e2e8f094a3b80f172a47556964748b1d4ed8ffffff15803db45309b91c1c",
-        "0369a1b45309ea580c1d4ed8dbeafeffedd5dcfce7fef3c7fee2e2e0f2fe",
+        "f8fafcfffffff1f5f9e2e8f094a3b80f172a4755694755691d4ed8ffffff15803db45309b91c1c",
+        "0369a1b45309ea580c1d4ed8dbeafeffedd5dcfce7fef3c7fee2e2e0f2fef3f6faeaeff57c3aedf3e8ff",
         4u32,
     )
 }
