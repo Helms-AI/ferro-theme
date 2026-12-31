@@ -133,6 +133,25 @@ pub struct ReserveTickTheme {
 }
 
 @derive(Copy)
+pub struct SplitterTheme {
+    pub hairline: Rgb,
+    pub hover_track: Rgb,
+    pub active_accent: Rgb,
+    pub hit_target_px: u32,
+    pub visual_px: u32,
+}
+
+@derive(Copy)
+pub struct AutonomyBadgeTheme {
+    pub read_only_fg: Rgb,
+    pub read_only_bg: Rgb,
+    pub workspace_fg: Rgb,
+    pub workspace_bg: Rgb,
+    pub unrestricted_fg: Rgb,
+    pub unrestricted_bg: Rgb,
+}
+
+@derive(Copy)
 pub struct AtomThemeTokens {
     pub button: ButtonTheme,
     pub input: InputTheme,
@@ -149,6 +168,8 @@ pub struct AtomThemeTokens {
     pub ruler: RulerTheme,
     pub hunk: HunkTheme,
     pub reserve_tick: ReserveTickTheme,
+    pub splitter: SplitterTheme,
+    pub autonomy_badge: AutonomyBadgeTheme,
 }
 
 pub fn derive_atom_tokens(
@@ -166,6 +187,10 @@ pub fn derive_atom_tokens(
     warning: Rgb,
     danger: Rgb,
     reason: Rgb,
+    info: Rgb,
+    info_soft: Rgb,
+    warning_soft: Rgb,
+    danger_soft: Rgb,
 ) -> AtomThemeTokens {
     let bw: u32 = if r_sm <= 2u32 { 2u32 } else { 1u32 }
     let ring_w: u32 = if r_sm <= 2u32 { 3u32 } else { 2u32 }
@@ -272,6 +297,21 @@ pub fn derive_atom_tokens(
             height_px: 6u32,
             notch_w_px: 2u32,
         },
+        splitter: SplitterTheme {
+            hairline: border_subtle,
+            hover_track: border_strong,
+            active_accent: accent,
+            hit_target_px: 8u32,
+            visual_px: bw,
+        },
+        autonomy_badge: AutonomyBadgeTheme {
+            read_only_fg: info,
+            read_only_bg: info_soft,
+            workspace_fg: warning,
+            workspace_bg: warning_soft,
+            unrestricted_fg: danger,
+            unrestricted_bg: danger_soft,
+        },
     }
 }
 
@@ -285,8 +325,12 @@ pub fn default_atom_tokens(is_dark: bool, r_sm: u32) -> AtomThemeTokens {
     let tmut: Rgb = if is_dark { Rgb { r: 138u8, g: 149u8, b: 170u8 } } else { Rgb { r: 71u8, g: 85u8, b: 105u8 } }
     let acc: Rgb = if is_dark { Rgb { r: 220u8, g: 38u8, b: 38u8 } } else { Rgb { r: 185u8, g: 28u8, b: 28u8 } }
     let suc: Rgb = if is_dark { Rgb { r: 52u8, g: 211u8, b: 153u8 } } else { Rgb { r: 21u8, g: 128u8, b: 61u8 } }
-    let wrn: Rgb = if is_dark { Rgb { r: 251u8, g: 191u8, b: 36u8 } } else { Rgb { r: 180u8, g: 83u8, b: 9u8 } }
+    let wrn: Rgb = if is_dark { Rgb { r: 251u8, g: 191u8, b: 36u8 } } else { Rgb { r: 146u8, g: 64u8, b: 14u8 } }
     let dng: Rgb = if is_dark { Rgb { r: 248u8, g: 113u8, b: 113u8 } } else { Rgb { r: 185u8, g: 28u8, b: 28u8 } }
     let rsn: Rgb = if is_dark { Rgb { r: 167u8, g: 139u8, b: 250u8 } } else { Rgb { r: 124u8, g: 58u8, b: 237u8 } }
-    derive_atom_tokens(is_dark, r_sm, rail, elev, brow, bsub, bstr, tsec, tmut, acc, suc, wrn, dng, rsn)
+    let inf: Rgb = if is_dark { Rgb { r: 56u8, g: 189u8, b: 248u8 } } else { Rgb { r: 3u8, g: 105u8, b: 161u8 } }
+    let inf_s: Rgb = if is_dark { Rgb { r: 14u8, g: 37u8, b: 54u8 } } else { Rgb { r: 224u8, g: 242u8, b: 254u8 } }
+    let wrn_s: Rgb = if is_dark { Rgb { r: 43u8, g: 33u8, b: 9u8 } } else { Rgb { r: 254u8, g: 243u8, b: 199u8 } }
+    let dng_s: Rgb = if is_dark { Rgb { r: 46u8, g: 17u8, b: 20u8 } } else { Rgb { r: 254u8, g: 226u8, b: 226u8 } }
+    derive_atom_tokens(is_dark, r_sm, rail, elev, brow, bsub, bstr, tsec, tmut, acc, suc, wrn, dng, rsn, inf, inf_s, wrn_s, dng_s)
 }

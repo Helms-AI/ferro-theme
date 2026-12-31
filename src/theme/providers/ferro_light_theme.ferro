@@ -17,8 +17,8 @@ pub fn ferro_light_theme_into(mut out: ThemeTokens) {
         "ferro-light",
         "Ferro Light",
         false,
-        "f8fafcfffffff1f5f9e2e8f094a3b80f172a475569475569b91c1cffffff15803db45309b91c1c",
-        "0284c7b45309ea580cb91c1cfee2e2ffedd5dcfce7fef3c7fee2e2e0f2fef3f6faeaeff57c3aedf3e8ff",
+        "f8fafcfffffff1f5f9e2e8f094a3b80f172a475569475569b91c1cffffff15803d92400eb91c1c",
+        "0369a1b45309ea580cb91c1cfee2e2ffedd5dcfce7fef3c7fee2e2e0f2fef3f6faeaeff57c3aedf3e8ff",
         4u32,
     )
 }

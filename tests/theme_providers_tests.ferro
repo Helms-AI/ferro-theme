@@ -36,6 +36,16 @@ impl ThemeProvider for BadLowContrastTheme {
         ch.tooltip_bg = Rgb { r: 56u8, g: 56u8, b: 56u8 }
         ch.tooltip_fg = Rgb { r: 70u8, g: 70u8, b: 70u8 }
         t.charts = ch
+        let at: AtomThemeTokens = t.atoms
+        let ab: AutonomyBadgeTheme = at.autonomy_badge
+        ab.read_only_fg = Rgb { r: 68u8, g: 68u8, b: 68u8 }
+        ab.read_only_bg = Rgb { r: 52u8, g: 52u8, b: 52u8 }
+        ab.workspace_fg = Rgb { r: 70u8, g: 70u8, b: 70u8 }
+        ab.workspace_bg = Rgb { r: 50u8, g: 50u8, b: 50u8 }
+        ab.unrestricted_fg = Rgb { r: 72u8, g: 72u8, b: 72u8 }
+        ab.unrestricted_bg = Rgb { r: 48u8, g: 48u8, b: 48u8 }
+        at.autonomy_badge = ab
+        t.atoms = at
         t
     }
 }
@@ -43,29 +53,29 @@ impl ThemeProvider for BadLowContrastTheme {
 test "th_04_all_seven_brand_neutral_providers_pass_wcag_aa_and_hc_passes_aaa" {
     let r_ferro: ThemeTckReport = run_theme_tck(FerroTheme.new())
     assert r_ferro.contract_id == "@ferro/theme@2"
-    assert r_ferro.theme_id == "ferro" && r_ferro.ok && r_ferro.failed == 0u64 && r_ferro.passed == 9u64
+    assert r_ferro.theme_id == "ferro" && r_ferro.ok && r_ferro.failed == 0u64 && r_ferro.passed == 12u64
 
     let r_flight: ThemeTckReport = run_theme_tck(FerroLightTheme.new())
-    assert r_flight.theme_id == "ferro-light" && r_flight.ok && r_flight.failed == 0u64 && r_flight.passed == 9u64
+    assert r_flight.theme_id == "ferro-light" && r_flight.ok && r_flight.failed == 0u64 && r_flight.passed == 12u64
 
     let r_obs: ThemeTckReport = run_theme_tck(ObsidianTheme.new())
-    assert r_obs.theme_id == "obsidian" && r_obs.ok && r_obs.failed == 0u64 && r_obs.passed == 9u64
+    assert r_obs.theme_id == "obsidian" && r_obs.ok && r_obs.failed == 0u64 && r_obs.passed == 12u64
 
     let r_pap: ThemeTckReport = run_theme_tck(PaperTheme.new())
-    assert r_pap.theme_id == "paper" && r_pap.ok && r_pap.failed == 0u64 && r_pap.passed == 9u64
+    assert r_pap.theme_id == "paper" && r_pap.ok && r_pap.failed == 0u64 && r_pap.passed == 12u64
 
     let r_cob: ThemeTckReport = run_theme_tck(CobaltTheme.new())
-    assert r_cob.theme_id == "cobalt" && r_cob.ok && r_cob.failed == 0u64 && r_cob.passed == 9u64
+    assert r_cob.theme_id == "cobalt" && r_cob.ok && r_cob.failed == 0u64 && r_cob.passed == 12u64
 
     let r_clight: ThemeTckReport = run_theme_tck(CobaltLightTheme.new())
-    assert r_clight.theme_id == "cobalt-light" && r_clight.ok && r_clight.failed == 0u64 && r_clight.passed == 9u64
+    assert r_clight.theme_id == "cobalt-light" && r_clight.ok && r_clight.failed == 0u64 && r_clight.passed == 12u64
 
     let r_hc_aa: ThemeTckReport = run_theme_tck(HighContrastTheme.new())
-    assert r_hc_aa.theme_id == "high-contrast" && r_hc_aa.ok && r_hc_aa.failed == 0u64 && r_hc_aa.passed == 9u64
+    assert r_hc_aa.theme_id == "high-contrast" && r_hc_aa.ok && r_hc_aa.failed == 0u64 && r_hc_aa.passed == 12u64
 
-    // HighContrast MUST satisfy WCAG 2.1 AAA (>= 7.0:1 / >= 700) on ALL 9 gates
+    // HighContrast MUST satisfy WCAG 2.1 AAA (>= 7.0:1 / >= 700) on ALL 12 gates
     let r_hc_aaa: ThemeTckReport = run_theme_tck_aaa(HighContrastTheme.new())
-    assert r_hc_aaa.ok && r_hc_aaa.failed == 0u64 && r_hc_aaa.passed == 9u64
+    assert r_hc_aaa.ok && r_hc_aaa.failed == 0u64 && r_hc_aaa.passed == 12u64
 
     // Standard AA theme (Ferro accent #dc2626 / #ffffff is 4.83:1) passes AA but fails AAA
     let r_ferro_aaa: ThemeTckReport = run_theme_tck_aaa(FerroTheme.new())
@@ -105,6 +115,12 @@ test "th_05_registry_brand_neutrality_and_adversarial_low_contrast_rejection" {
         assert wcag_contrast_x100(tk.text_muted, tk.bg_surface) >= 450u64
         assert wcag_contrast_x100(tk.text_muted, tk.bg_elevated) >= 450u64
         assert wcag_contrast_x100(tk.reason, tk.bg_surface) >= 450u64
+        assert tk.atoms.splitter.hit_target_px == 8u32
+        assert tk.atoms.splitter.visual_px >= 1u32
+        assert !rgb_eq(tk.atoms.splitter.hairline, tk.atoms.splitter.hover_track)
+        assert wcag_contrast_x100(tk.atoms.autonomy_badge.read_only_fg, tk.atoms.autonomy_badge.read_only_bg) >= 450u64
+        assert wcag_contrast_x100(tk.atoms.autonomy_badge.workspace_fg, tk.atoms.autonomy_badge.workspace_bg) >= 450u64
+        assert wcag_contrast_x100(tk.atoms.autonomy_badge.unrestricted_fg, tk.atoms.autonomy_badge.unrestricted_bg) >= 450u64
         let sem_tk: SemanticColors = semantic_colors_from_tokens(tk)
         assert rgb_eq(sem_tk.bg_rail, tk.bg_rail)
         assert rgb_eq(sem_tk.border_row, tk.border_row)
@@ -117,11 +133,11 @@ test "th_05_registry_brand_neutrality_and_adversarial_low_contrast_rejection" {
     let fallback: ThemeTokens = resolve_theme_by_id("nonexistent-brand")
     assert fallback.id == "ferro" && fallback.is_dark
 
-    // Adversarial low-contrast theme MUST fail all 8 contrast gates
+    // Adversarial low-contrast theme MUST fail all 11 contrast gates
     let bad_rep: ThemeTckReport = run_theme_tck(BadLowContrastTheme { tag: 1u8 })
     assert !bad_rep.ok
     assert bad_rep.passed == 1u64
-    assert bad_rep.failed == 8u64
+    assert bad_rep.failed == 11u64
 }
 
 test "th_06_theme_patches_wcag_gated_and_density_safe_area_css" {
@@ -133,6 +149,7 @@ test "th_06_theme_patches_wcag_gated_and_density_safe_area_css" {
     let res_ok: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(FerroTheme.new(), good_accent)
     let patched_ok: bool = match res_ok {
         .Ok(tok) => rgb_eq(tok.accent, Rgb { r: 29u8, g: 78u8, b: 216u8 })
+            && rgb_eq(tok.atoms.splitter.active_accent, Rgb { r: 29u8, g: 78u8, b: 216u8 })
             && rgb_eq(tok.charts.series_1, Rgb { r: 29u8, g: 78u8, b: 216u8 })
             && rgb_eq(tok.terminal.cursor, Rgb { r: 29u8, g: 78u8, b: 216u8 }),
         .Err(_r) => false,

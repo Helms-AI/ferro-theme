@@ -218,6 +218,10 @@ pub fn populate_theme_tokens_into(
         out.warning,
         out.danger,
         out.reason,
+        out.info,
+        out.info_soft,
+        out.warning_soft,
+        out.danger_soft,
     )
     out.charts = default_chart_tokens(
         is_dark,

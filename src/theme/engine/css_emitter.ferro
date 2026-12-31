@@ -147,6 +147,17 @@ pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
     out.push("  --ui-reserve-track: "); th_css_push_rgb(mut out, t.atoms.reserve_tick.track_bg)
     out.push("  --ui-reserve-h: "); th_css_push_px(mut out, t.atoms.reserve_tick.height_px)
     out.push("  --ui-reserve-notch-w: "); th_css_push_px(mut out, t.atoms.reserve_tick.notch_w_px)
+    out.push("  --ui-splitter-hairline: "); th_css_push_rgb(mut out, t.atoms.splitter.hairline)
+    out.push("  --ui-splitter-hover: "); th_css_push_rgb(mut out, t.atoms.splitter.hover_track)
+    out.push("  --ui-splitter-active: "); th_css_push_rgb(mut out, t.atoms.splitter.active_accent)
+    out.push("  --ui-splitter-hit: "); th_css_push_px(mut out, t.atoms.splitter.hit_target_px)
+    out.push("  --ui-splitter-visual: "); th_css_push_px(mut out, t.atoms.splitter.visual_px)
+    out.push("  --ui-autonomy-ro-fg: "); th_css_push_rgb(mut out, t.atoms.autonomy_badge.read_only_fg)
+    out.push("  --ui-autonomy-ro-bg: "); th_css_push_rgb(mut out, t.atoms.autonomy_badge.read_only_bg)
+    out.push("  --ui-autonomy-ws-fg: "); th_css_push_rgb(mut out, t.atoms.autonomy_badge.workspace_fg)
+    out.push("  --ui-autonomy-ws-bg: "); th_css_push_rgb(mut out, t.atoms.autonomy_badge.workspace_bg)
+    out.push("  --ui-autonomy-unrestricted-fg: "); th_css_push_rgb(mut out, t.atoms.autonomy_badge.unrestricted_fg)
+    out.push("  --ui-autonomy-unrestricted-bg: "); th_css_push_rgb(mut out, t.atoms.autonomy_badge.unrestricted_bg)
 
     // Tier 3 — Chart Palette & Chrome Custom Properties
     out.push("  --ui-chart-s1: "); th_css_push_rgb(mut out, t.charts.series_1)
