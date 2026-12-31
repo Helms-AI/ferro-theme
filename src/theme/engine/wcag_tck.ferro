@@ -77,6 +77,15 @@ priv fn th_tck_run_threshold<T: ThemeProvider>(p: T, min_x100: u64) -> ThemeTckR
     let c_tip: u64 = wcag_contrast_x100(t.charts.tooltip_fg, t.charts.tooltip_bg)
     th_tck_push_check(mut rep, "chart_tooltip_fg_on_tooltip_bg", c_tip >= min_x100, c_tip, min_x100)
 
+    let c_auto_ro: u64 = wcag_contrast_x100(t.atoms.autonomy_badge.read_only_fg, t.atoms.autonomy_badge.read_only_bg)
+    th_tck_push_check(mut rep, "autonomy_read_only_fg_on_bg", c_auto_ro >= min_x100, c_auto_ro, min_x100)
+
+    let c_auto_ws: u64 = wcag_contrast_x100(t.atoms.autonomy_badge.workspace_fg, t.atoms.autonomy_badge.workspace_bg)
+    th_tck_push_check(mut rep, "autonomy_workspace_fg_on_bg", c_auto_ws >= min_x100, c_auto_ws, min_x100)
+
+    let c_auto_un: u64 = wcag_contrast_x100(t.atoms.autonomy_badge.unrestricted_fg, t.atoms.autonomy_badge.unrestricted_bg)
+    th_tck_push_check(mut rep, "autonomy_unrestricted_fg_on_bg", c_auto_un >= min_x100, c_auto_un, min_x100)
+
     rep.ok = rep.failed == 0u64
     rep
 }

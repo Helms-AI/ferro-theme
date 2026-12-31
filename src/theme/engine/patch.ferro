@@ -52,6 +52,9 @@ impl ThemePatch for AccentThemePatch {
         let rt: ReserveTickTheme = at.reserve_tick
         rt.fill = self.accent
         at.reserve_tick = rt
+        let sp: SplitterTheme = at.splitter
+        sp.active_accent = self.accent
+        at.splitter = sp
         next.atoms = at
         let ch: ChartThemeTokens = next.charts
         ch.series_1 = self.accent
