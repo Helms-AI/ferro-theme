@@ -3,6 +3,11 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [0.3.1] — 2026-12-31
+
+### Added
+- Canonical root `package.ferro` manifest (`name: "theme"`, `version: "0.3.1"`, `caps: []`, `deps: []`) so `ferro pkg` resolves `github:Helms-AI/ferro-theme@v0.3.1` directly without sibling workspace paths (`src` is omitted because `ferro test .` / `ferro check .` prefer `package.ferro` over `workspace.ferro` and `pkg_git_path_confined` rejects `"."`, so omitting `src` keeps all 13 tests running while dependency loading with `include_tests: false` skips `tests/*_tests.ferro` and loads only `src/theme/**/*.ferro`).
+
 ## [0.3.0] — 2026-12-30
 
 ### Added
