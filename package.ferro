@@ -1,0 +1,9 @@
+/// Ferro Theme (`@ferro/theme@2`): standalone, brand-neutral 3-tier theme engine.
+/// `src` is omitted so `ferro check .` and `ferro test .` include `tests/*_tests.ferro`
+/// while dependency loading (`include_tests: false`) loads only `src/theme/**/*.ferro`.
+Package {
+    name: "theme"
+    version: "0.3.1"
+    caps: []
+    deps: []
+}
