@@ -3,6 +3,17 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [0.3.0] — 2026-12-30
+
+### Added
+- **2 Tier-3 `@derive(Copy)` atom token structs (`src/theme/tokens/atom_tokens.ferro`):**
+  - `SplitterTheme` (`hairline`, `hover_track`, `active_accent`, `hit_target_px`, `visual_px`) embedded on `AtomThemeTokens.splitter`, wired through `derive_atom_tokens`, `populate_theme_tokens_into` (all 7 built-in providers), `AccentThemePatch` (`active_accent`), `--ui-splitter-*` CSS custom properties, and DTCG `splitter.*` exports.
+  - `AutonomyBadgeTheme` (`read_only_fg`, `read_only_bg`, `workspace_fg`, `workspace_bg`, `unrestricted_fg`, `unrestricted_bg`) embedded on `AtomThemeTokens.autonomy_badge`, wired through `derive_atom_tokens`, `populate_theme_tokens_into` (all 7 built-in providers), `--ui-autonomy-*` CSS custom properties, and DTCG `autonomy.*` exports.
+- **WCAG 2.1 TCK expansion (`src/theme/engine/wcag_tck.ferro`):** added `autonomy_read_only_fg_on_bg`, `autonomy_workspace_fg_on_bg`, and `autonomy_unrestricted_fg_on_bg` contrast gates (`12/12` AA across all 7 themes, `12/12` AAA on `high-contrast`).
+
+### Fixed
+- Upgraded built-in semantic contrast to satisfy the new autonomy-badge WCAG gates across `ferro-light` (`info` `#0369a1` at `5.17:1` on `#e0f2fe`; `warning` `#92400e` at `6.36:1` on `#fef3c7`), `paper` (`warning` `#92400e` at `6.36:1` on `#fef3c7`), and `high-contrast` (`danger` `#ff8a8a` at `7.78:1` on `#330a0a`, AAA).
+
 ## [0.2.0] — 2026-12-30
 
 ### Added
