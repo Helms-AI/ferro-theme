@@ -31,16 +31,31 @@ test "th_12_dtcg_json_export_all_tiers_and_valid_structure" {
     assert j.contains("\"semantic\":{")
     assert j.contains("\"component\":{")
 
-    // Representative Tier 1, Tier 2, Tier 3 values
+    // Representative Tier 1, Tier 2, Tier 3 values + numeric cubicBezier array
     assert j.contains("\"space.md\":")
     assert j.contains("\"12px\"")
+    assert j.contains("\"motion.ease\":{")
+    assert j.contains("[0.2,0,0,1]")
     assert j.contains("\"bg.canvas\":")
     assert j.contains("\"#0b0d12\"")
+    assert j.contains("\"bg.rail\":")
+    assert j.contains("\"#101319\"")
+    assert j.contains("\"border.row\":")
+    assert j.contains("\"#232938\"")
+    assert j.contains("\"reason\":")
+    assert j.contains("\"#a78bfa\"")
+    assert j.contains("\"reason.soft\":")
     assert j.contains("\"accent\":")
     assert j.contains("\"#dc2626\"")
     assert j.contains("\"button.radius\":")
+    assert j.contains("\"edgetab.surface\":")
+    assert j.contains("\"zonelock.lock\":")
+    assert j.contains("\"ruler.major\":")
+    assert j.contains("\"hunk.pass\":")
+    assert j.contains("\"reserve.fill\":")
     assert j.contains("\"chart.series.1\":")
     assert j.contains("\"terminal.bg\":")
+    assert j.contains("\"terminal.overlay.scrim\":")
 
     // Light theme mode & cobalt theme check
     let j_light: str = export_theme_dtcg_json(PaperTheme.new().tokens())

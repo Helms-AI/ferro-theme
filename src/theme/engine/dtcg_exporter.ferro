@@ -78,6 +78,44 @@ priv fn th_dtcg_push_num_tok(mut out: str, comma: bool, name: str, num: u32) {
 }
 
 @noinline
+priv fn th_dtcg_push_bezier_tok(mut out: str, comma: bool, name: str, ease_curve: str) {
+    if comma { out.push(",") }
+    out.push("\"")
+    th_dtcg_push_json_esc(mut out, name)
+    out.push("\":{")
+    th_dtcg_push_dollar_key(mut out, "type")
+    out.push("\"cubicBezier\",")
+    th_dtcg_push_dollar_key(mut out, "value")
+    let n: u64 = ease_curve.len()
+    let valid_cb: bool = n > 14u64 && ease_curve.starts_with("cubic-bezier(") && ease_curve.byte(n - 1u64) == 41u8
+    if valid_cb {
+        let inner: str = ""
+        let commas: u64 = 0u64
+        let clean: bool = true
+        let i: u64 = 13u64
+        while i + 1u64 < n {
+            let b: u8 = ease_curve.byte(i)
+            if (b >= 48u8 && b <= 57u8) || b == 46u8 || b == 45u8 {
+                inner.push_byte(b)
+            } else if b == 44u8 {
+                commas = commas + 1u64
+                inner.push_byte(44u8)
+            } else if b != 32u8 {
+                clean = false
+            }
+            i = i + 1u64
+        }
+        if clean && commas == 3u64 && inner.len() >= 7u64 {
+            out.push("[")
+            out.push(inner)
+            out.push("]}")
+            return ()
+        }
+    }
+    out.push("[0.2,0,0,1]}")
+}
+
+@noinline
 pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
     let out: str = "{\"schema_version\":1,\"contract_id\":\""
     th_dtcg_push_json_esc(mut out, theme_contract_id())
@@ -107,7 +145,7 @@ pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
     th_dtcg_push_ms_tok(mut out, true, "motion.fast", t.dur_fast_ms)
     th_dtcg_push_ms_tok(mut out, true, "motion.med", t.dur_med_ms)
     th_dtcg_push_ms_tok(mut out, true, "motion.slow", t.dur_slow_ms)
-    th_dtcg_push_str_tok(mut out, true, "motion.ease", "cubicBezier", t.ease_curve)
+    th_dtcg_push_bezier_tok(mut out, true, "motion.ease", t.ease_curve)
     th_dtcg_push_str_tok(mut out, true, "font.display", "fontFamily", t.font_display)
     th_dtcg_push_str_tok(mut out, true, "font.sans", "fontFamily", t.font_sans)
     th_dtcg_push_str_tok(mut out, true, "font.mono", "fontFamily", t.font_mono)
@@ -115,8 +153,10 @@ pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
     // Tier 2 Semantics
     out.push("},\"semantic\":{")
     th_dtcg_push_color_tok(mut out, false, "bg.canvas", t.bg_canvas)
+    th_dtcg_push_color_tok(mut out, true, "bg.rail", t.bg_rail)
     th_dtcg_push_color_tok(mut out, true, "bg.surface", t.bg_surface)
     th_dtcg_push_color_tok(mut out, true, "bg.elevated", t.bg_elevated)
+    th_dtcg_push_color_tok(mut out, true, "border.row", t.border_row)
     th_dtcg_push_color_tok(mut out, true, "border.subtle", t.border_subtle)
     th_dtcg_push_color_tok(mut out, true, "border.strong", t.border_strong)
     th_dtcg_push_color_tok(mut out, true, "text.primary", t.text_primary)
@@ -136,9 +176,11 @@ pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
     th_dtcg_push_color_tok(mut out, true, "signal", t.signal)
     th_dtcg_push_color_tok(mut out, true, "signal.node", t.signal_node)
     th_dtcg_push_color_tok(mut out, true, "signal.soft", t.signal_soft)
+    th_dtcg_push_color_tok(mut out, true, "reason", t.reason)
+    th_dtcg_push_color_tok(mut out, true, "reason.soft", t.reason_soft)
     th_dtcg_push_color_tok(mut out, true, "focus.ring", t.focus_ring)
 
-    // Tier 3 Component Tokens (Atoms, Charts, Terminal)
+    // Tier 3 Component Tokens (Atoms, Precision Atoms, Charts, Terminal)
     out.push("},\"component\":{")
     th_dtcg_push_px_tok(mut out, false, "button.radius", t.atoms.button.radius_px)
     th_dtcg_push_px_tok(mut out, true, "button.border.width", t.atoms.button.border_w_px)
@@ -148,6 +190,19 @@ pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
     th_dtcg_push_px_tok(mut out, true, "toggle.track.height", t.atoms.toggle.track_h_px)
     th_dtcg_push_px_tok(mut out, true, "surface.radius", t.atoms.surface.radius_px)
     th_dtcg_push_px_tok(mut out, true, "focus.ring.width", t.atoms.focus.ring_w_px)
+    th_dtcg_push_color_tok(mut out, true, "edgetab.surface", t.atoms.edge_tab.surface)
+    th_dtcg_push_color_tok(mut out, true, "edgetab.active.edge", t.atoms.edge_tab.active_edge)
+    th_dtcg_push_color_tok(mut out, true, "zonelock.lock", t.atoms.zone_lock.lock_fg)
+    th_dtcg_push_color_tok(mut out, true, "zonelock.allowed", t.atoms.zone_lock.allowed_tint)
+    th_dtcg_push_color_tok(mut out, true, "zonelock.denied", t.atoms.zone_lock.denied_tint)
+    th_dtcg_push_color_tok(mut out, true, "ruler.minor", t.atoms.ruler.tick_minor)
+    th_dtcg_push_color_tok(mut out, true, "ruler.major", t.atoms.ruler.tick_major)
+    th_dtcg_push_color_tok(mut out, true, "hunk.pass", t.atoms.hunk.pass)
+    th_dtcg_push_color_tok(mut out, true, "hunk.current", t.atoms.hunk.current)
+    th_dtcg_push_color_tok(mut out, true, "hunk.deferred", t.atoms.hunk.deferred)
+    th_dtcg_push_color_tok(mut out, true, "hunk.pending", t.atoms.hunk.pending)
+    th_dtcg_push_color_tok(mut out, true, "reserve.fill", t.atoms.reserve_tick.fill)
+    th_dtcg_push_color_tok(mut out, true, "reserve.notch", t.atoms.reserve_tick.notch)
     th_dtcg_push_color_tok(mut out, true, "chart.series.1", t.charts.series_1)
     th_dtcg_push_color_tok(mut out, true, "chart.series.2", t.charts.series_2)
     th_dtcg_push_color_tok(mut out, true, "chart.series.3", t.charts.series_3)
@@ -173,6 +228,11 @@ pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
     th_dtcg_push_color_tok(mut out, true, "terminal.ansi.magenta", t.terminal.ansi_magenta)
     th_dtcg_push_color_tok(mut out, true, "terminal.ansi.cyan", t.terminal.ansi_cyan)
     th_dtcg_push_color_tok(mut out, true, "terminal.ansi.muted", t.terminal.ansi_muted)
+    th_dtcg_push_color_tok(mut out, true, "terminal.overlay.scrim", t.terminal.overlay_scrim)
+    th_dtcg_push_color_tok(mut out, true, "terminal.overlay.border", t.terminal.overlay_border)
+    th_dtcg_push_color_tok(mut out, true, "terminal.dock.edge", t.terminal.dock_edge)
+    th_dtcg_push_color_tok(mut out, true, "terminal.unpinned.bg", t.terminal.unpinned_tab_bg)
+    th_dtcg_push_color_tok(mut out, true, "terminal.minimized.bg", t.terminal.minimized_bar_bg)
     out.push("}}\n")
     out
 }

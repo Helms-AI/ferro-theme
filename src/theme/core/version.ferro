@@ -2,5 +2,5 @@
 // String exports use functions (not pub const) for cross-namespace codegen safety.
 namespace theme;
 
-pub fn theme_version() -> str { "0.1.0" }
+pub fn theme_version() -> str { "0.2.0" }
 pub fn theme_contract_id() -> str { "@ferro/theme@2" }

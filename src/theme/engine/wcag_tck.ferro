@@ -62,8 +62,14 @@ priv fn th_tck_run_threshold<T: ThemeProvider>(p: T, min_x100: u64) -> ThemeTckR
     let c_sec: u64 = wcag_contrast_x100(t.text_secondary, t.bg_surface)
     th_tck_push_check(mut rep, "text_secondary_on_bg_surface", c_sec >= min_x100, c_sec, min_x100)
 
+    let c_mut_elev: u64 = wcag_contrast_x100(t.text_muted, t.bg_elevated)
+    th_tck_push_check(mut rep, "text_muted_on_bg_elevated_aa", c_mut_elev >= min_x100, c_mut_elev, min_x100)
+
     let c_acc: u64 = wcag_contrast_x100(t.accent_fg, t.accent)
     th_tck_push_check(mut rep, "accent_fg_on_accent", c_acc >= min_x100, c_acc, min_x100)
+
+    let c_rsn: u64 = wcag_contrast_x100(t.reason, t.bg_surface)
+    th_tck_push_check(mut rep, "reason_on_bg_surface_aa", c_rsn >= min_x100, c_rsn, min_x100)
 
     let c_term: u64 = wcag_contrast_x100(t.terminal.fg, t.terminal.bg)
     th_tck_push_check(mut rep, "terminal_fg_on_terminal_bg", c_term >= min_x100, c_term, min_x100)

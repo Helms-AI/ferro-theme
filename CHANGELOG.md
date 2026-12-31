@@ -3,6 +3,19 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [0.2.0] — 2026-12-30
+
+### Added
+- **4-level anodized surface ladder & 3-level hairline border ladder:** added `bg_rail` (`--ui-bg-rail`), `border_row` (`--ui-border-row`), and reasoning semantic intent tokens `reason` (`--ui-reason`) + `reason_soft` (`--ui-reason-soft`) across `ThemeTokens`, `SemanticColors`, all 7 built-in providers, CSS emitter, and DTCG exporter.
+- **5 Tier-3 precision workstation atom token structs:** `EdgeTabTheme`, `ZoneLockTheme`, `RulerTheme`, `HunkTheme`, and `ReserveTickTheme` embedded in `AtomThemeTokens` with `--ui-edgetab-*`, `--ui-zonelock-*`, `--ui-ruler-*`, `--ui-hunk-*`, and `--ui-reserve-*` CSS custom properties.
+- **Pure-TUI terminal overlay mode tokens:** added `overlay_scrim`, `overlay_border`, `dock_edge`, `unpinned_tab_bg`, and `minimized_bar_bg` to `TerminalThemeTokens` plus TrueColor ANSI & CSS custom property emitters.
+- **WCAG 2.1 TCK expansion:** added executable `text_muted_on_bg_elevated_aa` and `reason_on_bg_surface_aa` gates (`9/9` AA/AAA checks).
+- **CI upgrade:** updated `.github/workflows/ferro.yml` to `ferro-ci-lib.yml@v1.2.0` with `atomic-guard: true` (`ferro-architect` `0.5.0`).
+
+### Fixed
+- Upgraded `text_muted` contrast against `bg_elevated` across `ferro-light` (`#475569`, `6.91:1`), `paper` (`#475569`, `6.91:1`), `ferro` (`#8a95aa`, `5.32:1`), and `cobalt` (`#8a9bb8`, `5.44:1`) so all 7 built-in themes pass `text_muted_on_bg_elevated_aa` (`>= 4.5:1`, AAA on `high-contrast`).
+- Emitted `$type: "cubicBezier"` in `export_theme_dtcg_json` as a W3C DTCG numeric 4-tuple array `[0.2,0,0,1]` instead of a raw CSS string.
+
 ## [0.1.0] — 2026-12-30
 
 ### Added

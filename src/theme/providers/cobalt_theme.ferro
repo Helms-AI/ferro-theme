@@ -17,8 +17,8 @@ pub fn cobalt_theme_into(mut out: ThemeTokens) {
         "cobalt",
         "Cobalt",
         true,
-        "090d161118271c25382632483f5273f1f5f9a5b4cf7b8ba660a5fa07101f22c55ef59e0bef4444",
-        "6aa8ffff6b16ff6b1660a5fa0e24522e15070c2a282b25102e0f1b1b2d51",
+        "090d161118271c25382632483f5273f1f5f9a5b4cf8a9bb860a5fa07101f22c55ef59e0bef4444",
+        "6aa8ffff6b16ff6b1660a5fa0e24522e15070c2a282b25102e0f1b1b2d510e13201f2a40a78bfa1e1938",
         4u32,
     )
 }
