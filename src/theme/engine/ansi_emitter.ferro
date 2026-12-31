@@ -1,11 +1,13 @@
-// Ferro Theme — 24-Bit TrueColor ANSI Emitters for UI, Charts & Terminals.
+// Ferro Theme — 24-Bit TrueColor ANSI Emitters for UI, Charts, Terminals & TUI Overlays.
 namespace theme;
 
 pub fn ui_fg_ansi(t: ThemeTokens) -> str { ansi_fg(t.text_primary) }
 pub fn ui_secondary_ansi(t: ThemeTokens) -> str { ansi_fg(t.text_secondary) }
 pub fn ui_muted_ansi(t: ThemeTokens) -> str { ansi_fg(t.text_muted) }
 pub fn ui_accent_ansi(t: ThemeTokens) -> str { ansi_fg(t.accent) }
+pub fn ui_reason_ansi(t: ThemeTokens) -> str { ansi_fg(t.reason) }
 pub fn ui_surface_bg_ansi(t: ThemeTokens) -> str { ansi_bg(t.bg_surface) }
+pub fn ui_rail_bg_ansi(t: ThemeTokens) -> str { ansi_bg(t.bg_rail) }
 
 pub fn chart_series_truecolor_ansi(t: ThemeTokens, series_idx: u64) -> str {
     ansi_fg(chart_series_color(t.charts, series_idx))
@@ -20,11 +22,17 @@ pub fn chart_tone_truecolor_ansi(t: ThemeTokens, tone_name: str) -> str {
     if tone_name == "danger" { return ansi_fg(t.danger) }
     if tone_name == "muted" { return ansi_fg(t.text_muted) }
     if tone_name == "signal" { return ansi_fg(t.signal) }
+    if tone_name == "reason" { return ansi_fg(t.reason) }
     ansi_fg(t.text_primary)
 }
 
 pub fn terminal_fg_ansi(t: ThemeTokens) -> str { ansi_fg(t.terminal.fg) }
 pub fn terminal_bg_ansi(t: ThemeTokens) -> str { ansi_bg(t.terminal.bg) }
+pub fn terminal_overlay_scrim_ansi(t: ThemeTokens) -> str { ansi_bg(t.terminal.overlay_scrim) }
+pub fn terminal_overlay_border_ansi(t: ThemeTokens) -> str { ansi_fg(t.terminal.overlay_border) }
+pub fn terminal_dock_edge_ansi(t: ThemeTokens) -> str { ansi_fg(t.terminal.dock_edge) }
+pub fn terminal_unpinned_tab_bg_ansi(t: ThemeTokens) -> str { ansi_bg(t.terminal.unpinned_tab_bg) }
+pub fn terminal_minimized_bar_bg_ansi(t: ThemeTokens) -> str { ansi_bg(t.terminal.minimized_bar_bg) }
 
 @noinline
 pub fn terminal_ansi_color(t: ThemeTokens, slot_name: str) -> str {

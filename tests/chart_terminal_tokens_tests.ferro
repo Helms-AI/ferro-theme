@@ -50,6 +50,15 @@ test "th_11_truecolor_ansi_for_charts_and_terminals" {
     assert terminal_ansi_color(t, "cyan").contains("[38;2;")
     assert terminal_ansi_color(t, "magenta").contains("[38;2;")
 
+    // Terminal overlay mode tokens (FullScreen / MidCentered / Docked / Unpinned / Minimized)
+    assert terminal_overlay_scrim_ansi(t).contains("[48;2;")
+    assert terminal_overlay_border_ansi(t).contains("[38;2;")
+    assert terminal_dock_edge_ansi(t).contains("[38;2;")
+    assert terminal_unpinned_tab_bg_ansi(t).contains("[48;2;")
+    assert terminal_minimized_bar_bg_ansi(t).contains("[48;2;")
+    assert !rgb_eq(t.terminal.overlay_border, t.terminal.bg)
+    assert rgb_eq(t.terminal.dock_edge, t.accent)
+
     // Every official theme MUST satisfy >= 4.5:1 for terminal fg/bg and chart tooltip fg/bg
     let ids: Vec<str> = list_official_theme_ids()
     let i: u64 = 0u64

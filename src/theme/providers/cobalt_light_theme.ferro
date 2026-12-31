@@ -18,7 +18,7 @@ pub fn cobalt_light_theme_into(mut out: ThemeTokens) {
         "Cobalt Light",
         false,
         "f3f8ffffffffe6effcc9d8ef6e80a3080f2033435f4f61851647acffffff006e5e7f5e00b4234a",
-        "1f5fccb03e08ea580c1647ace0eaffffeadcdcf4f0fff3c7fce4eadbe5f7",
+        "1f5fccb03e08ea580c1647ace0eaffffeadcdcf4f0fff3c7fce4eadbe5f7eaf2fedce7f77c3aedefe7ff",
         4u32,
     )
 }

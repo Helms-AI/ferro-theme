@@ -18,7 +18,7 @@ pub fn high_contrast_theme_into(mut out: ThemeTokens) {
         "High Contrast",
         true,
         "0000000a0a0a161616767676ffffffffffffe5e5e5ccccccffd4000000004ade80fde047ff6b6b",
-        "7dd3fcfb923cfb923cffd4002e2600331800052e162e2500330a0a082f49",
+        "7dd3fcfb923cfb923cffd4002e2600331800052e162e2500330a0a082f490505054a4a4ac4b5fd22163b",
         2u32,
     )
 }

@@ -45,11 +45,20 @@ impl ThemePatch for AccentThemePatch {
         next.accent_fg = self.accent_fg
         next.accent_soft = if next.is_dark { self.accent_soft } else { rgb_tint(self.accent, 86u32) }
         next.focus_ring = self.focus_ring
+        let at: AtomThemeTokens = next.atoms
+        let et: EdgeTabTheme = at.edge_tab
+        et.active_edge = self.accent
+        at.edge_tab = et
+        let rt: ReserveTickTheme = at.reserve_tick
+        rt.fill = self.accent
+        at.reserve_tick = rt
+        next.atoms = at
         let ch: ChartThemeTokens = next.charts
         ch.series_1 = self.accent
         next.charts = ch
         let tm: TerminalThemeTokens = next.terminal
         tm.cursor = self.accent
+        tm.dock_edge = self.accent
         tm.selection_bg = next.accent_soft
         next.terminal = tm
         next
@@ -92,6 +101,9 @@ impl ThemePatch for RadiusThemePatch {
         let srf: SurfaceTheme = at.surface
         srf.radius_px = rad.md
         at.surface = srf
+        let et: EdgeTabTheme = at.edge_tab
+        et.radius_px = rad.sm
+        at.edge_tab = et
         next.atoms = at
         next
     }
