@@ -1,0 +1,6 @@
+target/
+.ferro/
+*.o
+*.ll
+*.out
+.DS_Store

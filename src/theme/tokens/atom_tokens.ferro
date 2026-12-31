@@ -1,0 +1,164 @@
+// Ferro Theme — Tier 3 Per-Atom Theme Default Tokens.
+namespace theme;
+
+@derive(Copy)
+pub struct ButtonTheme {
+    pub radius_px: u32,
+    pub border_w_px: u32,
+    pub font_weight: u32,
+    pub pad_x_px: u32,
+    pub pad_y_px: u32,
+    pub min_height_px: u32,
+}
+
+@derive(Copy)
+pub struct InputTheme {
+    pub radius_px: u32,
+    pub border_w_px: u32,
+    pub pad_x_px: u32,
+    pub pad_y_px: u32,
+    pub min_height_px: u32,
+}
+
+@derive(Copy)
+pub struct BadgeTheme {
+    pub radius_px: u32,
+    pub border_w_px: u32,
+    pub font_size_px: u32,
+    pub font_weight: u32,
+    pub pad_x_px: u32,
+    pub pad_y_px: u32,
+}
+
+@derive(Copy)
+pub struct ToggleTheme {
+    pub track_w_px: u32,
+    pub track_h_px: u32,
+    pub thumb_px: u32,
+    pub radius_px: u32,
+}
+
+@derive(Copy)
+pub struct DividerTheme {
+    pub thickness_px: u32,
+    pub label_size_px: u32,
+    pub margin_y_px: u32,
+}
+
+@derive(Copy)
+pub struct PickerTheme {
+    pub radius_px: u32,
+    pub border_w_px: u32,
+    pub chevron_pad_px: u32,
+}
+
+@derive(Copy)
+pub struct ProgressTheme {
+    pub height_px: u32,
+    pub radius_px: u32,
+    pub ring_stroke_px: u32,
+}
+
+@derive(Copy)
+pub struct SurfaceTheme {
+    pub radius_px: u32,
+    pub border_w_px: u32,
+    pub pad_px: u32,
+}
+
+@derive(Copy)
+pub struct FocusTheme {
+    pub ring_w_px: u32,
+    pub ring_offset_px: u32,
+}
+
+@derive(Copy)
+pub struct TypographyTheme {
+    pub body_size_px: u32,
+    pub caption_size_px: u32,
+    pub code_size_px: u32,
+    pub heading_weight: u32,
+    pub label_weight: u32,
+}
+
+@derive(Copy)
+pub struct AtomThemeTokens {
+    pub button: ButtonTheme,
+    pub input: InputTheme,
+    pub badge: BadgeTheme,
+    pub toggle: ToggleTheme,
+    pub divider: DividerTheme,
+    pub picker: PickerTheme,
+    pub progress: ProgressTheme,
+    pub surface: SurfaceTheme,
+    pub focus: FocusTheme,
+    pub typography: TypographyTheme,
+}
+
+pub fn default_atom_tokens(is_dark: bool, r_sm: u32) -> AtomThemeTokens {
+    let bw: u32 = if r_sm <= 2u32 { 2u32 } else { 1u32 }
+    let ring_w: u32 = if r_sm <= 2u32 { 3u32 } else { 2u32 }
+    let head_w: u32 = if is_dark { 600u32 } else { 700u32 }
+    AtomThemeTokens {
+        button: ButtonTheme {
+            radius_px: r_sm,
+            border_w_px: bw,
+            font_weight: 600u32,
+            pad_x_px: 12u32,
+            pad_y_px: 6u32,
+            min_height_px: 34u32,
+        },
+        input: InputTheme {
+            radius_px: r_sm,
+            border_w_px: bw,
+            pad_x_px: 10u32,
+            pad_y_px: 6u32,
+            min_height_px: 34u32,
+        },
+        badge: BadgeTheme {
+            radius_px: r_sm,
+            border_w_px: bw,
+            font_size_px: 11u32,
+            font_weight: 600u32,
+            pad_x_px: 7u32,
+            pad_y_px: 2u32,
+        },
+        toggle: ToggleTheme {
+            track_w_px: 36u32,
+            track_h_px: 20u32,
+            thumb_px: 16u32,
+            radius_px: 999u32,
+        },
+        divider: DividerTheme {
+            thickness_px: bw,
+            label_size_px: 11u32,
+            margin_y_px: 4u32,
+        },
+        picker: PickerTheme {
+            radius_px: r_sm,
+            border_w_px: bw,
+            chevron_pad_px: 28u32,
+        },
+        progress: ProgressTheme {
+            height_px: 6u32,
+            radius_px: r_sm,
+            ring_stroke_px: 3u32,
+        },
+        surface: SurfaceTheme {
+            radius_px: r_sm * 2u32,
+            border_w_px: bw,
+            pad_px: 14u32,
+        },
+        focus: FocusTheme {
+            ring_w_px: ring_w,
+            ring_offset_px: 2u32,
+        },
+        typography: TypographyTheme {
+            body_size_px: 14u32,
+            caption_size_px: 12u32,
+            code_size_px: 12u32,
+            heading_weight: head_w,
+            label_weight: 500u32,
+        },
+    }
+}

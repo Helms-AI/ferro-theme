@@ -1,0 +1,33 @@
+// Ferro Theme — Crisp Editorial Light Theme Provider ("paper").
+namespace theme;
+
+@derive(Copy)
+pub struct PaperTheme {
+    pub tag: u8,
+}
+
+pub fn PaperTheme.new() -> PaperTheme {
+    PaperTheme { tag: 4u8 }
+}
+
+@noinline
+pub fn paper_theme_into(mut out: ThemeTokens) {
+    populate_theme_tokens_into(
+        mut out,
+        "paper",
+        "Paper",
+        false,
+        "f8fafcfffffff1f5f9e2e8f094a3b80f172a47556964748b1d4ed8ffffff15803db45309b91c1c",
+        "0369a1b45309ea580c1d4ed8dbeafeffedd5dcfce7fef3c7fee2e2e0f2fe",
+        4u32,
+    )
+}
+
+impl ThemeProvider for PaperTheme {
+    fn theme_id(self) -> str { "paper" }
+    fn tokens(self) -> ThemeTokens {
+        let out: ThemeTokens = default_theme_tokens()
+        paper_theme_into(mut out)
+        out
+    }
+}

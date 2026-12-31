@@ -1,0 +1,33 @@
+// Ferro Theme — Deep Slate Dark Theme Provider ("obsidian").
+namespace theme;
+
+@derive(Copy)
+pub struct ObsidianTheme {
+    pub tag: u8,
+}
+
+pub fn ObsidianTheme.new() -> ObsidianTheme {
+    ObsidianTheme { tag: 3u8 }
+}
+
+@noinline
+pub fn obsidian_theme_into(mut out: ThemeTokens) {
+    populate_theme_tokens_into(
+        mut out,
+        "obsidian",
+        "Obsidian",
+        true,
+        "0b0f171218261b24362430473b4c6ee6edf39fb0c87c8ea838bdf808121f34d399fbbf24f87171",
+        "38bdf8fb923cfb923c38bdf80f27402e190b0c2a222a220c2e12180f2740",
+        4u32,
+    )
+}
+
+impl ThemeProvider for ObsidianTheme {
+    fn theme_id(self) -> str { "obsidian" }
+    fn tokens(self) -> ThemeTokens {
+        let out: ThemeTokens = default_theme_tokens()
+        obsidian_theme_into(mut out)
+        out
+    }
+}

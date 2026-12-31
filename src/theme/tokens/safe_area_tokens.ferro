@@ -1,0 +1,30 @@
+// Ferro Theme — Cross-OS Safe Area Inset Tokens (macOS / Windows / Linux / Web / Mobile).
+namespace theme;
+
+@derive(Copy)
+pub struct SafeAreaTokens {
+    pub top: u32,
+    pub left: u32,
+    pub right: u32,
+    pub bottom: u32,
+}
+
+pub fn SafeAreaTokens.macos() -> SafeAreaTokens {
+    SafeAreaTokens { top: 28u32, left: 78u32, right: 0u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.windows() -> SafeAreaTokens {
+    SafeAreaTokens { top: 32u32, left: 0u32, right: 138u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.linux() -> SafeAreaTokens {
+    SafeAreaTokens { top: 32u32, left: 0u32, right: 96u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.web() -> SafeAreaTokens {
+    SafeAreaTokens { top: 0u32, left: 0u32, right: 0u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.mobile() -> SafeAreaTokens {
+    SafeAreaTokens { top: 44u32, left: 0u32, right: 0u32, bottom: 34u32 }
+}

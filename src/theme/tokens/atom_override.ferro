@@ -1,0 +1,247 @@
+// Ferro Theme — Per-Instance Atom Theme Parameterization & Scoped Inline CSS Override.
+namespace theme;
+
+@derive(Copy)
+pub struct AtomThemeOverride {
+    pub has_bg: bool,
+    pub bg: Rgb,
+    pub has_fg: bool,
+    pub fg: Rgb,
+    pub has_border: bool,
+    pub border: Rgb,
+    pub has_accent: bool,
+    pub accent: Rgb,
+    pub radius_px: u32,
+    pub border_width_px: u32,
+    pub pad_x_px: u32,
+    pub pad_y_px: u32,
+    pub font_size_px: u32,
+    pub font_weight: u32,
+    pub focus_ring_px: u32,
+    pub opacity_disabled_x100: u32,
+}
+
+pub fn AtomThemeOverride.none() -> AtomThemeOverride {
+    let z: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    AtomThemeOverride {
+        has_bg: false,
+        bg: z,
+        has_fg: false,
+        fg: z,
+        has_border: false,
+        border: z,
+        has_accent: false,
+        accent: z,
+        radius_px: 0u32,
+        border_width_px: 0u32,
+        pad_x_px: 0u32,
+        pad_y_px: 0u32,
+        font_size_px: 0u32,
+        font_weight: 0u32,
+        focus_ring_px: 0u32,
+        opacity_disabled_x100: 0u32,
+    }
+}
+
+impl AtomThemeOverride {
+    pub fn is_empty(self) -> bool {
+        !self.has_bg
+            && !self.has_fg
+            && !self.has_border
+            && !self.has_accent
+            && self.radius_px == 0u32
+            && self.border_width_px == 0u32
+            && self.pad_x_px == 0u32
+            && self.pad_y_px == 0u32
+            && self.font_size_px == 0u32
+            && self.font_weight == 0u32
+            && self.focus_ring_px == 0u32
+            && self.opacity_disabled_x100 == 0u32
+    }
+
+    pub fn with_bg(self, c: Rgb) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.has_bg = true
+        next.bg = c
+        next
+    }
+
+    pub fn with_fg(self, c: Rgb) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.has_fg = true
+        next.fg = c
+        next
+    }
+
+    pub fn with_border(self, c: Rgb) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.has_border = true
+        next.border = c
+        next
+    }
+
+    pub fn with_accent(self, c: Rgb) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.has_accent = true
+        next.accent = c
+        next
+    }
+
+    pub fn with_radius(self, px: u32) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.radius_px = px
+        next
+    }
+
+    pub fn with_border_width(self, px: u32) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.border_width_px = px
+        next
+    }
+
+    pub fn with_padding(self, pad_x: u32, pad_y: u32) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.pad_x_px = pad_x
+        next.pad_y_px = pad_y
+        next
+    }
+
+    pub fn with_font_size(self, px: u32) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.font_size_px = px
+        next
+    }
+
+    pub fn with_font_weight(self, weight: u32) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.font_weight = weight
+        next
+    }
+
+    pub fn with_focus_ring(self, px: u32) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.focus_ring_px = px
+        next
+    }
+
+    pub fn with_opacity_disabled(self, pct_x100: u32) -> AtomThemeOverride {
+        let next: AtomThemeOverride = self
+        next.opacity_disabled_x100 = if pct_x100 > 100u32 { 100u32 } else { pct_x100 }
+        next
+    }
+}
+
+@noinline
+pub fn push_atom_override_inline_css(mut out: str, ov: AtomThemeOverride) {
+    if ov.is_empty() { return () }
+    if ov.has_bg {
+        out.push("--ui-atom-bg:")
+        push_rgb_hex(mut out, ov.bg)
+        out.push(";background:")
+        push_rgb_hex(mut out, ov.bg)
+        out.push(";")
+    }
+    if ov.has_fg {
+        out.push("--ui-atom-fg:")
+        push_rgb_hex(mut out, ov.fg)
+        out.push(";color:")
+        push_rgb_hex(mut out, ov.fg)
+        out.push(";")
+    }
+    if ov.has_border {
+        out.push("--ui-atom-border:")
+        push_rgb_hex(mut out, ov.border)
+        out.push(";border-color:")
+        push_rgb_hex(mut out, ov.border)
+        out.push(";")
+    }
+    if ov.has_accent {
+        out.push("--ui-accent:")
+        push_rgb_hex(mut out, ov.accent)
+        out.push(";")
+    }
+    if ov.radius_px > 0u32 {
+        out.push("--ui-atom-radius:")
+        out.push_u64(ov.radius_px.to_u64())
+        out.push("px;border-radius:")
+        out.push_u64(ov.radius_px.to_u64())
+        out.push("px;")
+    }
+    if ov.border_width_px > 0u32 {
+        out.push("--ui-atom-border-w:")
+        out.push_u64(ov.border_width_px.to_u64())
+        out.push("px;border-width:")
+        out.push_u64(ov.border_width_px.to_u64())
+        out.push("px;")
+    }
+    if ov.pad_x_px > 0u32 && ov.pad_y_px > 0u32 {
+        out.push("padding:")
+        out.push_u64(ov.pad_y_px.to_u64())
+        out.push("px ")
+        out.push_u64(ov.pad_x_px.to_u64())
+        out.push("px;")
+    } else if ov.pad_x_px > 0u32 {
+        out.push("padding-inline:")
+        out.push_u64(ov.pad_x_px.to_u64())
+        out.push("px;")
+    } else if ov.pad_y_px > 0u32 {
+        out.push("padding-block:")
+        out.push_u64(ov.pad_y_px.to_u64())
+        out.push("px;")
+    }
+    if ov.font_size_px > 0u32 {
+        out.push("font-size:")
+        out.push_u64(ov.font_size_px.to_u64())
+        out.push("px;")
+    }
+    if ov.font_weight > 0u32 {
+        out.push("font-weight:")
+        out.push_u64(ov.font_weight.to_u64())
+        out.push(";")
+    }
+    if ov.focus_ring_px > 0u32 {
+        out.push("--ui-focus-ring-w:")
+        out.push_u64(ov.focus_ring_px.to_u64())
+        out.push("px;")
+    }
+    if ov.opacity_disabled_x100 > 0u32 {
+        out.push("--ui-opacity-disabled:")
+        if ov.opacity_disabled_x100 >= 100u32 {
+            out.push("1;")
+        } else {
+            out.push("0.")
+            if ov.opacity_disabled_x100 < 10u32 { out.push("0") }
+            out.push_u64(ov.opacity_disabled_x100.to_u64())
+            out.push(";")
+        }
+    }
+}
+
+pub fn emit_atom_override_inline_css(ov: AtomThemeOverride) -> str {
+    let out: str = ""
+    push_atom_override_inline_css(mut out, ov)
+    out
+}
+
+pub fn resolve_atom_fg(t: ThemeTokens, ov: AtomThemeOverride, fallback: Rgb) -> Rgb {
+    if ov.has_fg { return ov.fg }
+    if t.id.len() == 0u64 { return fallback }
+    fallback
+}
+
+pub fn resolve_atom_bg(t: ThemeTokens, ov: AtomThemeOverride, fallback: Rgb) -> Rgb {
+    if ov.has_bg { return ov.bg }
+    if t.id.len() == 0u64 { return fallback }
+    fallback
+}
+
+pub fn resolve_atom_border(t: ThemeTokens, ov: AtomThemeOverride, fallback: Rgb) -> Rgb {
+    if ov.has_border { return ov.border }
+    if t.id.len() == 0u64 { return fallback }
+    fallback
+}
+
+pub fn resolve_atom_accent(t: ThemeTokens, ov: AtomThemeOverride) -> Rgb {
+    if ov.has_accent { return ov.accent }
+    t.accent
+}

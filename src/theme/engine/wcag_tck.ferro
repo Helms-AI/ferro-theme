@@ -1,0 +1,109 @@
+// Ferro Theme — Executable WCAG 2.1 AA/AAA TCK & Atom Override Contrast Guard (@ferro/theme@2).
+namespace theme;
+
+pub struct ThemeTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub measured_x100: u64,
+    pub required_x100: u64,
+}
+
+pub struct ThemeTckReport {
+    pub contract_id: str,
+    pub theme_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<ThemeTckCheck>,
+}
+
+priv fn th_tck_push_check(
+    mut rep: ThemeTckReport,
+    name: str,
+    ok: bool,
+    measured: u64,
+    required: u64,
+) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(ThemeTckCheck {
+        name: name,
+        passed: ok,
+        measured_x100: measured,
+        required_x100: required,
+    })
+}
+
+priv fn th_tck_run_threshold<T: ThemeProvider>(p: T, min_x100: u64) -> ThemeTckReport {
+    let pid: str = p.theme_id()
+    let t: ThemeTokens = p.tokens()
+    let rep: ThemeTckReport = ThemeTckReport {
+        contract_id: theme_contract_id(),
+        theme_id: pid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    let meta_ok: bool = pid.len() > 0u64
+        && t.id == pid
+        && t.name.len() > 0u64
+        && t.font_display.len() > 0u64
+        && t.font_sans.len() > 0u64
+        && t.font_mono.len() > 0u64
+    th_tck_push_check(mut rep, "metadata_non_empty", meta_ok, if meta_ok { 1u64 } else { 0u64 }, 1u64)
+
+    let c_canvas: u64 = wcag_contrast_x100(t.text_primary, t.bg_canvas)
+    th_tck_push_check(mut rep, "text_primary_on_bg_canvas", c_canvas >= min_x100, c_canvas, min_x100)
+
+    let c_surface: u64 = wcag_contrast_x100(t.text_primary, t.bg_surface)
+    th_tck_push_check(mut rep, "text_primary_on_bg_surface", c_surface >= min_x100, c_surface, min_x100)
+
+    let c_sec: u64 = wcag_contrast_x100(t.text_secondary, t.bg_surface)
+    th_tck_push_check(mut rep, "text_secondary_on_bg_surface", c_sec >= min_x100, c_sec, min_x100)
+
+    let c_acc: u64 = wcag_contrast_x100(t.accent_fg, t.accent)
+    th_tck_push_check(mut rep, "accent_fg_on_accent", c_acc >= min_x100, c_acc, min_x100)
+
+    let c_term: u64 = wcag_contrast_x100(t.terminal.fg, t.terminal.bg)
+    th_tck_push_check(mut rep, "terminal_fg_on_terminal_bg", c_term >= min_x100, c_term, min_x100)
+
+    let c_tip: u64 = wcag_contrast_x100(t.charts.tooltip_fg, t.charts.tooltip_bg)
+    th_tck_push_check(mut rep, "chart_tooltip_fg_on_tooltip_bg", c_tip >= min_x100, c_tip, min_x100)
+
+    rep.ok = rep.failed == 0u64
+    rep
+}
+
+pub fn run_theme_tck<T: ThemeProvider>(p: T) -> ThemeTckReport {
+    th_tck_run_threshold(p, 450u64)
+}
+
+pub fn run_theme_tck_aaa<T: ThemeProvider>(p: T) -> ThemeTckReport {
+    th_tck_run_threshold(p, 700u64)
+}
+
+pub fn audit_atom_override_contrast(t: ThemeTokens, ov: AtomThemeOverride) -> ThemeTckReport {
+    let rep: ThemeTckReport = ThemeTckReport {
+        contract_id: theme_contract_id(),
+        theme_id: t.id,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    let fg: Rgb = resolve_atom_fg(t, ov, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, ov, t.bg_surface)
+    let c_surf: u64 = wcag_contrast_x100(fg, bg)
+    th_tck_push_check(mut rep, "atom_override_fg_on_bg_aa", c_surf >= 450u64, c_surf, 450u64)
+
+    if ov.has_accent {
+        let acc_fg: Rgb = if ov.has_fg { ov.fg } else { t.accent_fg }
+        let c_acc: u64 = wcag_contrast_x100(acc_fg, ov.accent)
+        th_tck_push_check(mut rep, "atom_override_accent_fg_on_accent_aa", c_acc >= 450u64, c_acc, 450u64)
+    }
+
+    rep.ok = rep.failed == 0u64
+    rep
+}

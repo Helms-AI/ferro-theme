@@ -1,0 +1,68 @@
+// Ferro Theme — Tier 2 Semantic Color Triplets & Surface/Intent Token Projection.
+namespace theme;
+
+@derive(Copy)
+pub struct SemanticColorTriplet {
+    pub base: Rgb,
+    pub fg: Rgb,
+    pub soft: Rgb,
+}
+
+@derive(Copy)
+pub struct SemanticColors {
+    pub bg_canvas: Rgb,
+    pub bg_surface: Rgb,
+    pub bg_elevated: Rgb,
+    pub border_subtle: Rgb,
+    pub border_strong: Rgb,
+    pub text_primary: Rgb,
+    pub text_secondary: Rgb,
+    pub text_muted: Rgb,
+    pub accent: Rgb,
+    pub accent_fg: Rgb,
+    pub accent_soft: Rgb,
+    pub signal: Rgb,
+    pub signal_node: Rgb,
+    pub signal_soft: Rgb,
+    pub focus_ring: Rgb,
+    pub success: Rgb,
+    pub success_soft: Rgb,
+    pub warning: Rgb,
+    pub warning_soft: Rgb,
+    pub danger: Rgb,
+    pub danger_soft: Rgb,
+    pub info: Rgb,
+    pub info_soft: Rgb,
+}
+
+pub fn semantic_colors_from_tokens(t: ThemeTokens) -> SemanticColors {
+    SemanticColors {
+        bg_canvas: t.bg_canvas,
+        bg_surface: t.bg_surface,
+        bg_elevated: t.bg_elevated,
+        border_subtle: t.border_subtle,
+        border_strong: t.border_strong,
+        text_primary: t.text_primary,
+        text_secondary: t.text_secondary,
+        text_muted: t.text_muted,
+        accent: t.accent,
+        accent_fg: t.accent_fg,
+        accent_soft: t.accent_soft,
+        signal: t.signal,
+        signal_node: t.signal_node,
+        signal_soft: t.signal_soft,
+        focus_ring: t.focus_ring,
+        success: t.success,
+        success_soft: t.success_soft,
+        warning: t.warning,
+        warning_soft: t.warning_soft,
+        danger: t.danger,
+        danger_soft: t.danger_soft,
+        info: t.info,
+        info_soft: t.info_soft,
+    }
+}
+
+pub fn semantic_accent_triplet(s: SemanticColors) -> SemanticColorTriplet {
+    SemanticColorTriplet { base: s.accent, fg: s.accent_fg, soft: s.accent_soft }
+}

@@ -1,0 +1,59 @@
+// Ferro Theme — 24-Bit TrueColor ANSI Emitters for UI, Charts & Terminals.
+namespace theme;
+
+pub fn ui_fg_ansi(t: ThemeTokens) -> str { ansi_fg(t.text_primary) }
+pub fn ui_secondary_ansi(t: ThemeTokens) -> str { ansi_fg(t.text_secondary) }
+pub fn ui_muted_ansi(t: ThemeTokens) -> str { ansi_fg(t.text_muted) }
+pub fn ui_accent_ansi(t: ThemeTokens) -> str { ansi_fg(t.accent) }
+pub fn ui_surface_bg_ansi(t: ThemeTokens) -> str { ansi_bg(t.bg_surface) }
+
+pub fn chart_series_truecolor_ansi(t: ThemeTokens, series_idx: u64) -> str {
+    ansi_fg(chart_series_color(t.charts, series_idx))
+}
+
+@noinline
+pub fn chart_tone_truecolor_ansi(t: ThemeTokens, tone_name: str) -> str {
+    if tone_name == "accent" { return ansi_fg(t.accent) }
+    if tone_name == "info" { return ansi_fg(t.info) }
+    if tone_name == "success" { return ansi_fg(t.success) }
+    if tone_name == "warning" { return ansi_fg(t.warning) }
+    if tone_name == "danger" { return ansi_fg(t.danger) }
+    if tone_name == "muted" { return ansi_fg(t.text_muted) }
+    if tone_name == "signal" { return ansi_fg(t.signal) }
+    ansi_fg(t.text_primary)
+}
+
+pub fn terminal_fg_ansi(t: ThemeTokens) -> str { ansi_fg(t.terminal.fg) }
+pub fn terminal_bg_ansi(t: ThemeTokens) -> str { ansi_bg(t.terminal.bg) }
+
+@noinline
+pub fn terminal_ansi_color(t: ThemeTokens, slot_name: str) -> str {
+    if slot_name == "red" { return ansi_fg(t.terminal.ansi_red) }
+    if slot_name == "green" { return ansi_fg(t.terminal.ansi_green) }
+    if slot_name == "yellow" { return ansi_fg(t.terminal.ansi_yellow) }
+    if slot_name == "blue" { return ansi_fg(t.terminal.ansi_blue) }
+    if slot_name == "magenta" { return ansi_fg(t.terminal.ansi_magenta) }
+    if slot_name == "cyan" { return ansi_fg(t.terminal.ansi_cyan) }
+    if slot_name == "muted" { return ansi_fg(t.terminal.ansi_muted) }
+    if slot_name == "cursor" { return ansi_fg(t.terminal.cursor) }
+    ansi_fg(t.terminal.fg)
+}
+
+@noinline
+pub fn ansi_paint(fg: Rgb, text: str) -> str {
+    let out: str = ""
+    push_ansi_fg(mut out, fg)
+    out.push(text)
+    push_ansi_reset(mut out)
+    out
+}
+
+@noinline
+pub fn ansi_paint_bg(fg: Rgb, bg: Rgb, text: str) -> str {
+    let out: str = ""
+    push_ansi_bg(mut out, bg)
+    push_ansi_fg(mut out, fg)
+    out.push(text)
+    push_ansi_reset(mut out)
+    out
+}

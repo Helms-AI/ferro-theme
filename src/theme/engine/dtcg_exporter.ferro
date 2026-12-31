@@ -1,0 +1,178 @@
+// Ferro Theme — W3C Design Tokens Community Group (DTCG) JSON Exporter.
+// Emits deterministic $type / $value tokens across Primitive, Semantic & Component tiers.
+namespace theme;
+
+@noinline
+priv fn th_dtcg_push_json_esc(mut out: str, s: str) {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = s.byte(i)
+        if b == 34u8 { out.push("\\\"") }
+        else if b == 92u8 { out.push("\\\\") }
+        else if b == 10u8 { out.push("\\n") }
+        else if b == 13u8 { out.push("\\r") }
+        else if b == 9u8 { out.push("\\t") }
+        else if b < 32u8 { out.push(" ") }
+        else { out.push_byte(b) }
+        i = i + 1u64
+    }
+}
+
+@noinline
+priv fn th_dtcg_push_dollar_key(mut out: str, key: str) {
+    out.push("\"")
+    out.push_byte(36u8)
+    out.push(key)
+    out.push("\":")
+}
+
+@noinline
+priv fn th_dtcg_push_str_tok(mut out: str, comma: bool, name: str, typ: str, val: str) {
+    if comma { out.push(",") }
+    out.push("\"")
+    th_dtcg_push_json_esc(mut out, name)
+    out.push("\":{")
+    th_dtcg_push_dollar_key(mut out, "type")
+    out.push("\"")
+    th_dtcg_push_json_esc(mut out, typ)
+    out.push("\",")
+    th_dtcg_push_dollar_key(mut out, "value")
+    out.push("\"")
+    th_dtcg_push_json_esc(mut out, val)
+    out.push("\"}")
+}
+
+@noinline
+priv fn th_dtcg_push_color_tok(mut out: str, comma: bool, name: str, c: Rgb) {
+    th_dtcg_push_str_tok(mut out, comma, name, "color", rgb_to_hex(c))
+}
+
+@noinline
+priv fn th_dtcg_push_px_tok(mut out: str, comma: bool, name: str, px: u32) {
+    let v: str = ""
+    v.push_u64(px.to_u64())
+    v.push("px")
+    th_dtcg_push_str_tok(mut out, comma, name, "dimension", v)
+}
+
+@noinline
+priv fn th_dtcg_push_ms_tok(mut out: str, comma: bool, name: str, ms: u32) {
+    let v: str = ""
+    v.push_u64(ms.to_u64())
+    v.push("ms")
+    th_dtcg_push_str_tok(mut out, comma, name, "duration", v)
+}
+
+@noinline
+priv fn th_dtcg_push_num_tok(mut out: str, comma: bool, name: str, num: u32) {
+    if comma { out.push(",") }
+    out.push("\"")
+    th_dtcg_push_json_esc(mut out, name)
+    out.push("\":{")
+    th_dtcg_push_dollar_key(mut out, "type")
+    out.push("\"number\",")
+    th_dtcg_push_dollar_key(mut out, "value")
+    out.push_u64(num.to_u64())
+    out.push("}")
+}
+
+@noinline
+pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
+    let out: str = "{\"schema_version\":1,\"contract_id\":\""
+    th_dtcg_push_json_esc(mut out, theme_contract_id())
+    out.push("\",\"id\":\"")
+    th_dtcg_push_json_esc(mut out, t.id)
+    out.push("\",\"mode\":\"")
+    out.push(if t.is_dark { "dark" } else { "light" })
+    out.push("\",")
+    th_dtcg_push_dollar_key(mut out, "description")
+    out.push("\"")
+    th_dtcg_push_json_esc(mut out, t.name)
+    out.push(" (@ferro/theme@2)\",\"primitive\":{")
+
+    // Tier 1 Primitives
+    th_dtcg_push_px_tok(mut out, false, "space.xs", t.space_xs)
+    th_dtcg_push_px_tok(mut out, true, "space.sm", t.space_sm)
+    th_dtcg_push_px_tok(mut out, true, "space.md", t.space_md)
+    th_dtcg_push_px_tok(mut out, true, "space.lg", t.space_lg)
+    th_dtcg_push_px_tok(mut out, true, "space.xl", t.space_xl)
+    th_dtcg_push_px_tok(mut out, true, "radius.sm", t.radius_sm)
+    th_dtcg_push_px_tok(mut out, true, "radius.md", t.radius_md)
+    th_dtcg_push_px_tok(mut out, true, "radius.lg", t.radius_lg)
+    th_dtcg_push_px_tok(mut out, true, "radius.xl", t.radius_xl)
+    th_dtcg_push_px_tok(mut out, true, "border.width", t.border_w_px)
+    th_dtcg_push_px_tok(mut out, true, "focus.ring.width", t.focus_ring_w_px)
+    th_dtcg_push_num_tok(mut out, true, "opacity.disabled.pct", t.opacity_disabled_x100)
+    th_dtcg_push_ms_tok(mut out, true, "motion.fast", t.dur_fast_ms)
+    th_dtcg_push_ms_tok(mut out, true, "motion.med", t.dur_med_ms)
+    th_dtcg_push_ms_tok(mut out, true, "motion.slow", t.dur_slow_ms)
+    th_dtcg_push_str_tok(mut out, true, "motion.ease", "cubicBezier", t.ease_curve)
+    th_dtcg_push_str_tok(mut out, true, "font.display", "fontFamily", t.font_display)
+    th_dtcg_push_str_tok(mut out, true, "font.sans", "fontFamily", t.font_sans)
+    th_dtcg_push_str_tok(mut out, true, "font.mono", "fontFamily", t.font_mono)
+
+    // Tier 2 Semantics
+    out.push("},\"semantic\":{")
+    th_dtcg_push_color_tok(mut out, false, "bg.canvas", t.bg_canvas)
+    th_dtcg_push_color_tok(mut out, true, "bg.surface", t.bg_surface)
+    th_dtcg_push_color_tok(mut out, true, "bg.elevated", t.bg_elevated)
+    th_dtcg_push_color_tok(mut out, true, "border.subtle", t.border_subtle)
+    th_dtcg_push_color_tok(mut out, true, "border.strong", t.border_strong)
+    th_dtcg_push_color_tok(mut out, true, "text.primary", t.text_primary)
+    th_dtcg_push_color_tok(mut out, true, "text.secondary", t.text_secondary)
+    th_dtcg_push_color_tok(mut out, true, "text.muted", t.text_muted)
+    th_dtcg_push_color_tok(mut out, true, "accent", t.accent)
+    th_dtcg_push_color_tok(mut out, true, "accent.fg", t.accent_fg)
+    th_dtcg_push_color_tok(mut out, true, "accent.soft", t.accent_soft)
+    th_dtcg_push_color_tok(mut out, true, "success", t.success)
+    th_dtcg_push_color_tok(mut out, true, "success.soft", t.success_soft)
+    th_dtcg_push_color_tok(mut out, true, "warning", t.warning)
+    th_dtcg_push_color_tok(mut out, true, "warning.soft", t.warning_soft)
+    th_dtcg_push_color_tok(mut out, true, "danger", t.danger)
+    th_dtcg_push_color_tok(mut out, true, "danger.soft", t.danger_soft)
+    th_dtcg_push_color_tok(mut out, true, "info", t.info)
+    th_dtcg_push_color_tok(mut out, true, "info.soft", t.info_soft)
+    th_dtcg_push_color_tok(mut out, true, "signal", t.signal)
+    th_dtcg_push_color_tok(mut out, true, "signal.node", t.signal_node)
+    th_dtcg_push_color_tok(mut out, true, "signal.soft", t.signal_soft)
+    th_dtcg_push_color_tok(mut out, true, "focus.ring", t.focus_ring)
+
+    // Tier 3 Component Tokens (Atoms, Charts, Terminal)
+    out.push("},\"component\":{")
+    th_dtcg_push_px_tok(mut out, false, "button.radius", t.atoms.button.radius_px)
+    th_dtcg_push_px_tok(mut out, true, "button.border.width", t.atoms.button.border_w_px)
+    th_dtcg_push_num_tok(mut out, true, "button.font.weight", t.atoms.button.font_weight)
+    th_dtcg_push_px_tok(mut out, true, "input.radius", t.atoms.input.radius_px)
+    th_dtcg_push_px_tok(mut out, true, "badge.radius", t.atoms.badge.radius_px)
+    th_dtcg_push_px_tok(mut out, true, "toggle.track.height", t.atoms.toggle.track_h_px)
+    th_dtcg_push_px_tok(mut out, true, "surface.radius", t.atoms.surface.radius_px)
+    th_dtcg_push_px_tok(mut out, true, "focus.ring.width", t.atoms.focus.ring_w_px)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.1", t.charts.series_1)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.2", t.charts.series_2)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.3", t.charts.series_3)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.4", t.charts.series_4)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.5", t.charts.series_5)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.6", t.charts.series_6)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.7", t.charts.series_7)
+    th_dtcg_push_color_tok(mut out, true, "chart.series.8", t.charts.series_8)
+    th_dtcg_push_color_tok(mut out, true, "chart.grid", t.charts.grid)
+    th_dtcg_push_color_tok(mut out, true, "chart.axis", t.charts.axis)
+    th_dtcg_push_color_tok(mut out, true, "chart.tick", t.charts.tick)
+    th_dtcg_push_color_tok(mut out, true, "chart.tooltip.bg", t.charts.tooltip_bg)
+    th_dtcg_push_color_tok(mut out, true, "chart.tooltip.fg", t.charts.tooltip_fg)
+    th_dtcg_push_color_tok(mut out, true, "chart.tooltip.border", t.charts.tooltip_border)
+    th_dtcg_push_color_tok(mut out, true, "terminal.bg", t.terminal.bg)
+    th_dtcg_push_color_tok(mut out, true, "terminal.fg", t.terminal.fg)
+    th_dtcg_push_color_tok(mut out, true, "terminal.cursor", t.terminal.cursor)
+    th_dtcg_push_color_tok(mut out, true, "terminal.selection", t.terminal.selection_bg)
+    th_dtcg_push_color_tok(mut out, true, "terminal.ansi.red", t.terminal.ansi_red)
+    th_dtcg_push_color_tok(mut out, true, "terminal.ansi.green", t.terminal.ansi_green)
+    th_dtcg_push_color_tok(mut out, true, "terminal.ansi.yellow", t.terminal.ansi_yellow)
+    th_dtcg_push_color_tok(mut out, true, "terminal.ansi.blue", t.terminal.ansi_blue)
+    th_dtcg_push_color_tok(mut out, true, "terminal.ansi.magenta", t.terminal.ansi_magenta)
+    th_dtcg_push_color_tok(mut out, true, "terminal.ansi.cyan", t.terminal.ansi_cyan)
+    th_dtcg_push_color_tok(mut out, true, "terminal.ansi.muted", t.terminal.ansi_muted)
+    out.push("}}\n")
+    out
+}

@@ -1,0 +1,72 @@
+// Ferro Theme — W3C DTCG JSON Export Tests.
+namespace theme.tests;
+
+priv fn th_tst_has_dollar_key(json: str, key_after_dollar: str) -> bool {
+    let pat: str = "\""
+    pat.push_byte(36u8)
+    pat.push(key_after_dollar)
+    pat.push("\":")
+    json.contains(pat)
+}
+
+test "th_12_dtcg_json_export_all_tiers_and_valid_structure" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let j: str = export_theme_dtcg_json(t)
+
+    // Starts with '{' and ends with "}\n" (or '}')
+    assert j.len() > 200u64
+    assert j.byte(0u64) == 123u8
+    assert j.contains("\"schema_version\":1")
+    assert j.contains("\"contract_id\":\"@ferro/theme@2\"")
+    assert j.contains("\"id\":\"ferro\"")
+    assert j.contains("\"mode\":\"dark\"")
+
+    // W3C DTCG $description, $type, $value markers
+    assert th_tst_has_dollar_key(j, "description")
+    assert th_tst_has_dollar_key(j, "type")
+    assert th_tst_has_dollar_key(j, "value")
+
+    // All 3 tiers present
+    assert j.contains("\"primitive\":{")
+    assert j.contains("\"semantic\":{")
+    assert j.contains("\"component\":{")
+
+    // Representative Tier 1, Tier 2, Tier 3 values
+    assert j.contains("\"space.md\":")
+    assert j.contains("\"12px\"")
+    assert j.contains("\"bg.canvas\":")
+    assert j.contains("\"#0b0d12\"")
+    assert j.contains("\"accent\":")
+    assert j.contains("\"#dc2626\"")
+    assert j.contains("\"button.radius\":")
+    assert j.contains("\"chart.series.1\":")
+    assert j.contains("\"terminal.bg\":")
+
+    // Light theme mode & cobalt theme check
+    let j_light: str = export_theme_dtcg_json(PaperTheme.new().tokens())
+    assert j_light.contains("\"id\":\"paper\"")
+    assert j_light.contains("\"mode\":\"light\"")
+    assert j_light.contains("\"#f8fafc\"")
+
+    // Balanced braces check
+    let open_b: u64 = 0u64
+    let close_b: u64 = 0u64
+    let in_str: bool = false
+    let esc: bool = false
+    let i: u64 = 0u64
+    while i < j.len() {
+        let b: u8 = j.byte(i)
+        if in_str {
+            if esc { esc = false }
+            else if b == 92u8 { esc = true }
+            else if b == 34u8 { in_str = false }
+        } else {
+            if b == 34u8 { in_str = true }
+            else if b == 123u8 { open_b = open_b + 1u64 }
+            else if b == 125u8 { close_b = close_b + 1u64 }
+        }
+        i = i + 1u64
+    }
+    assert !in_str
+    assert open_b == close_b && open_b > 10u64
+}

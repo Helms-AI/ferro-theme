@@ -1,0 +1,53 @@
+// Ferro Theme — Exact WCAG 2.1 Relative Luminance & Contrast Math.
+// Zero libm dependencies: 6-step Newton fifth-root for exact sRGB x^2.4 linearization.
+namespace theme;
+
+// Exact x^2.4 for x in (0, 1] using 6-step Newton fifth-root: y^5 = x => x^2.4 = x^2 * y^2.
+priv fn th_wcag_pow_2_4(x: f64) -> f64 {
+    if x <= 0.0 { return 0.0 }
+    if x >= 1.0 { return 1.0 }
+    let y: f64 = x.sqrt().sqrt()
+    let i: u64 = 0u64
+    while i < 6u64 {
+        let y2: f64 = y * y
+        let y4: f64 = y2 * y2
+        y = 0.8 * y + (0.2 * x) / y4
+        i = i + 1u64
+    }
+    x * x * y * y
+}
+
+pub fn srgb_channel_linear(v: u8) -> f64 {
+    let s: f64 = v.to_f64() / 255.0
+    if s <= 0.04045 {
+        return s / 12.92
+    }
+    th_wcag_pow_2_4((s + 0.055) / 1.055)
+}
+
+pub fn wcag_luminance(c: Rgb) -> f64 {
+    0.2126 * srgb_channel_linear(c.r)
+        + 0.7152 * srgb_channel_linear(c.g)
+        + 0.0722 * srgb_channel_linear(c.b)
+}
+
+pub fn wcag_contrast_x100(a: Rgb, b: Rgb) -> u64 {
+    let la: f64 = wcag_luminance(a)
+    let lb: f64 = wcag_luminance(b)
+    let hi: f64 = if la >= lb { la } else { lb }
+    let lo: f64 = if la >= lb { lb } else { la }
+    let ratio: f64 = (hi + 0.05) / (lo + 0.05)
+    (ratio * 100.0 + 0.000001).to_u64()
+}
+
+pub fn wcag_meets_aa(a: Rgb, b: Rgb) -> bool {
+    wcag_contrast_x100(a, b) >= 450u64
+}
+
+pub fn wcag_meets_aa_large(a: Rgb, b: Rgb) -> bool {
+    wcag_contrast_x100(a, b) >= 300u64
+}
+
+pub fn wcag_meets_aaa(a: Rgb, b: Rgb) -> bool {
+    wcag_contrast_x100(a, b) >= 700u64
+}

@@ -1,0 +1,89 @@
+// Ferro Theme — Color Primitives, sRGB Blending, Hex/ANSI & Exact WCAG 2.1 Math Tests.
+namespace theme.tests;
+
+test "th_01_rgb_hex_parse_format_and_reject_invalid" {
+    let black: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    let white: Rgb = Rgb { r: 255u8, g: 255u8, b: 255u8 }
+    let slate: Rgb = Rgb { r: 15u8, g: 23u8, b: 42u8 }
+
+    assert rgb_to_hex(black) == "#000000"
+    assert rgb_to_hex(white) == "#ffffff"
+    assert rgb_to_hex(slate) == "#0f172a"
+
+    let parsed_hash: Option<Rgb> = rgb_from_hex6("#0f172a")
+    let ok_hash: bool = match parsed_hash {
+        .Some(c) => c.r == 15u8 && c.g == 23u8 && c.b == 42u8,
+        .None => false,
+    }
+    assert ok_hash
+
+    let parsed_upper: Option<Rgb> = rgb_from_hex6("DC2626")
+    let ok_upper: bool = match parsed_upper {
+        .Some(c) => c.r == 220u8 && c.g == 38u8 && c.b == 38u8,
+        .None => false,
+    }
+    assert ok_upper
+
+    // Adversarial invalid hex inputs MUST return None
+    let bad_short: bool = match rgb_from_hex6("#fff") { .Some(_c) => false, .None => true }
+    let bad_chars: bool = match rgb_from_hex6("#zzzzzz") { .Some(_c) => false, .None => true }
+    let bad_long: bool = match rgb_from_hex6("#1234567") { .Some(_c) => false, .None => true }
+    let bad_empty: bool = match rgb_from_hex6("") { .Some(_c) => false, .None => true }
+    assert bad_short && bad_chars && bad_long && bad_empty
+}
+
+test "th_02_rgb_mix_alpha_css_and_24bit_ansi" {
+    let black: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    let white: Rgb = Rgb { r: 255u8, g: 255u8, b: 255u8 }
+    let sky: Rgb = Rgb { r: 56u8, g: 189u8, b: 248u8 }
+
+    let m0: Rgb = rgb_mix(black, white, 0u32)
+    let m50: Rgb = rgb_mix(black, white, 50u32)
+    let m100: Rgb = rgb_mix(black, white, 100u32)
+    let m_clamp: Rgb = rgb_mix(black, white, 250u32)
+    assert rgb_eq(m0, black)
+    assert m50.r >= 127u8 && m50.r <= 128u8
+    assert rgb_eq(m100, white)
+    assert rgb_eq(m_clamp, white)
+
+    let tinted: Rgb = rgb_tint(black, 50u32)
+    let shaded: Rgb = rgb_shade(white, 50u32)
+    assert tinted.r >= 127u8 && shaded.r <= 128u8
+
+    assert rgb_with_alpha_css(sky, 0u32) == "rgba(56, 189, 248, 0)"
+    assert rgb_with_alpha_css(sky, 8u32) == "rgba(56, 189, 248, 0.08)"
+    assert rgb_with_alpha_css(sky, 50u32) == "rgba(56, 189, 248, 0.50)"
+    assert rgb_with_alpha_css(sky, 100u32) == "rgba(56, 189, 248, 1)"
+
+    let fg: str = ansi_fg(sky)
+    let bg: str = ansi_bg(Rgb { r: 11u8, g: 15u8, b: 23u8 })
+    let rst: str = ansi_reset()
+    assert fg.byte(0u64) == 27u8 && fg.contains("[38;2;56;189;248m")
+    assert bg.byte(0u64) == 27u8 && bg.contains("[48;2;11;15;23m")
+    assert rst.byte(0u64) == 27u8 && rst.contains("[0m")
+}
+
+test "th_03_wcag_exact_luminance_and_contrast" {
+    let black: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    let white: Rgb = Rgb { r: 255u8, g: 255u8, b: 255u8 }
+    let mid: Rgb = Rgb { r: 118u8, g: 118u8, b: 118u8 }
+    let slate: Rgb = Rgb { r: 15u8, g: 23u8, b: 42u8 }
+
+    assert srgb_channel_linear(0u8) == 0.0
+    assert srgb_channel_linear(255u8) == 1.0
+    assert wcag_luminance(black) == 0.0
+    assert wcag_luminance(white) > 0.9999 && wcag_luminance(white) <= 1.0001
+
+    assert wcag_contrast_x100(black, white) == 2100u64
+    assert wcag_contrast_x100(white, black) == 2100u64
+    assert wcag_contrast_x100(black, black) == 100u64
+    assert wcag_contrast_x100(white, white) == 100u64
+    assert wcag_contrast_x100(slate, slate) == 100u64
+
+    // Known WCAG 2.1 midpoint: #767676 on #ffffff is 4.54:1 (454)
+    let mid_c: u64 = wcag_contrast_x100(mid, white)
+    assert mid_c >= 450u64 && mid_c <= 460u64
+    assert wcag_meets_aa(mid, white)
+    assert !wcag_meets_aaa(mid, white)
+    assert wcag_meets_aaa(black, white)
+}

@@ -1,0 +1,26 @@
+// Ferro Theme — Compact Density Strategy (28px Controls).
+namespace theme;
+
+@derive(Copy)
+pub struct CompactDensity {
+    pub tag: u8,
+}
+
+pub fn CompactDensity.new() -> CompactDensity {
+    CompactDensity { tag: 1u8 }
+}
+
+impl DensityStrategy for CompactDensity {
+    fn density_id(self) -> str { "compact" }
+    fn density_tokens(self) -> DensityTokens {
+        DensityTokens {
+            mode: DensityMode.Compact,
+            control_height: 28u32,
+            pad_x: 10u32,
+            pad_y: 4u32,
+            gap: 6u32,
+            font_size: 13u32,
+            line_height_x100: 140u32,
+        }
+    }
+}

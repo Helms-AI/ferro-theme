@@ -1,0 +1,7 @@
+// Ferro Theme — Version & Contract Identity Tests.
+namespace theme.tests;
+
+test "th_00_version_and_contract_id" {
+    assert theme_version() == "0.1.0"
+    assert theme_contract_id() == "@ferro/theme@2"
+}

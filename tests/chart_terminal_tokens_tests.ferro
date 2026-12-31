@@ -1,0 +1,62 @@
+// Ferro Theme — Chart 8-Stop Palette, TrueColor ANSI & Terminal Contrast Tests.
+namespace theme.tests;
+
+test "th_10_chart_eight_stop_palette_and_wraparound" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let c0: Rgb = chart_series_color(t.charts, 0u64)
+    let c1: Rgb = chart_series_color(t.charts, 1u64)
+    let c2: Rgb = chart_series_color(t.charts, 2u64)
+    let c7: Rgb = chart_series_color(t.charts, 7u64)
+    let c8: Rgb = chart_series_color(t.charts, 8u64)
+
+    assert rgb_eq(c0, t.charts.series_1)
+    assert rgb_eq(c1, t.charts.series_2)
+    assert rgb_eq(c2, t.charts.series_3)
+    assert rgb_eq(c7, t.charts.series_8)
+    assert rgb_eq(c8, c0)
+    assert !rgb_eq(c0, c1)
+    assert !rgb_eq(c1, c2)
+    assert !rgb_eq(c0, c7)
+    assert t.charts.swatch_radius_px > 0u32
+    assert t.charts.line_width_px > 0u32
+}
+
+test "th_11_truecolor_ansi_for_charts_and_terminals" {
+    let t: ThemeTokens = CobaltTheme.new().tokens()
+
+    let a_acc: str = chart_tone_truecolor_ansi(t, "accent")
+    let a_inf: str = chart_tone_truecolor_ansi(t, "info")
+    let a_suc: str = chart_tone_truecolor_ansi(t, "success")
+    let a_wrn: str = chart_tone_truecolor_ansi(t, "warning")
+    let a_dng: str = chart_tone_truecolor_ansi(t, "danger")
+    let a_mut: str = chart_tone_truecolor_ansi(t, "muted")
+
+    assert a_acc.byte(0u64) == 27u8 && a_acc.contains("[38;2;")
+    assert a_inf.byte(0u64) == 27u8 && a_inf.contains("[38;2;")
+    assert a_suc.byte(0u64) == 27u8 && a_suc.contains("[38;2;")
+    assert a_wrn.byte(0u64) == 27u8 && a_wrn.contains("[38;2;")
+    assert a_dng.byte(0u64) == 27u8 && a_dng.contains("[38;2;")
+    assert a_mut.byte(0u64) == 27u8 && a_mut.contains("[38;2;")
+
+    let s0_ansi: str = chart_series_truecolor_ansi(t, 0u64)
+    assert s0_ansi == a_acc
+
+    let painted: str = ansi_paint(t.terminal.ansi_green, "PASS")
+    assert painted.byte(0u64) == 27u8 && painted.contains("PASS") && painted.contains("[0m")
+
+    let painted_bg: str = ansi_paint_bg(t.terminal.fg, t.terminal.bg, "TERM")
+    assert painted_bg.contains("[48;2;") && painted_bg.contains("[38;2;") && painted_bg.contains("TERM")
+    assert ui_fg_ansi(t).contains("[38;2;") && ui_surface_bg_ansi(t).contains("[48;2;")
+    assert terminal_ansi_color(t, "cyan").contains("[38;2;")
+    assert terminal_ansi_color(t, "magenta").contains("[38;2;")
+
+    // Every official theme MUST satisfy >= 4.5:1 for terminal fg/bg and chart tooltip fg/bg
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let tk: ThemeTokens = resolve_theme_by_id(ids[i])
+        assert wcag_contrast_x100(tk.terminal.fg, tk.terminal.bg) >= 450u64
+        assert wcag_contrast_x100(tk.charts.tooltip_fg, tk.charts.tooltip_bg) >= 450u64
+        i = i + 1u64
+    }
+}

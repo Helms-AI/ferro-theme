@@ -1,0 +1,187 @@
+// Ferro Theme — 7 Brand-Neutral Theme Providers, Density Strategies, Patches & WCAG AA/AAA TCK Tests.
+namespace theme.tests;
+
+priv struct BadLowContrastTheme {
+    pub tag: u8,
+}
+
+impl ThemeProvider for BadLowContrastTheme {
+    fn theme_id(self) -> str { "bad-low-contrast" }
+
+    fn tokens(self) -> ThemeTokens {
+        let t: ThemeTokens = default_theme_tokens()
+        t.id = "bad-low-contrast"
+        t.name = "Bad Low Contrast"
+        t.is_dark = true
+        t.bg_canvas = Rgb { r: 40u8, g: 40u8, b: 40u8 }
+        t.bg_surface = Rgb { r: 48u8, g: 48u8, b: 48u8 }
+        t.bg_elevated = Rgb { r: 56u8, g: 56u8, b: 56u8 }
+        t.text_primary = Rgb { r: 72u8, g: 72u8, b: 72u8 }
+        t.text_secondary = Rgb { r: 66u8, g: 66u8, b: 66u8 }
+        t.text_muted = Rgb { r: 60u8, g: 60u8, b: 60u8 }
+        t.accent = Rgb { r: 100u8, g: 100u8, b: 100u8 }
+        t.accent_fg = Rgb { r: 120u8, g: 120u8, b: 120u8 }
+        t.font_display = "Syne"
+        t.font_sans = "sans-serif"
+        t.font_mono = "monospace"
+        let tm: TerminalThemeTokens = t.terminal
+        tm.bg = Rgb { r: 40u8, g: 40u8, b: 40u8 }
+        tm.fg = Rgb { r: 65u8, g: 65u8, b: 65u8 }
+        t.terminal = tm
+        let ch: ChartThemeTokens = t.charts
+        ch.tooltip_bg = Rgb { r: 56u8, g: 56u8, b: 56u8 }
+        ch.tooltip_fg = Rgb { r: 70u8, g: 70u8, b: 70u8 }
+        t.charts = ch
+        t
+    }
+}
+
+test "th_04_all_seven_brand_neutral_providers_pass_wcag_aa_and_hc_passes_aaa" {
+    let r_ferro: ThemeTckReport = run_theme_tck(FerroTheme.new())
+    assert r_ferro.contract_id == "@ferro/theme@2"
+    assert r_ferro.theme_id == "ferro" && r_ferro.ok && r_ferro.failed == 0u64 && r_ferro.passed == 7u64
+
+    let r_flight: ThemeTckReport = run_theme_tck(FerroLightTheme.new())
+    assert r_flight.theme_id == "ferro-light" && r_flight.ok && r_flight.failed == 0u64 && r_flight.passed == 7u64
+
+    let r_obs: ThemeTckReport = run_theme_tck(ObsidianTheme.new())
+    assert r_obs.theme_id == "obsidian" && r_obs.ok && r_obs.failed == 0u64 && r_obs.passed == 7u64
+
+    let r_pap: ThemeTckReport = run_theme_tck(PaperTheme.new())
+    assert r_pap.theme_id == "paper" && r_pap.ok && r_pap.failed == 0u64 && r_pap.passed == 7u64
+
+    let r_cob: ThemeTckReport = run_theme_tck(CobaltTheme.new())
+    assert r_cob.theme_id == "cobalt" && r_cob.ok && r_cob.failed == 0u64 && r_cob.passed == 7u64
+
+    let r_clight: ThemeTckReport = run_theme_tck(CobaltLightTheme.new())
+    assert r_clight.theme_id == "cobalt-light" && r_clight.ok && r_clight.failed == 0u64 && r_clight.passed == 7u64
+
+    let r_hc_aa: ThemeTckReport = run_theme_tck(HighContrastTheme.new())
+    assert r_hc_aa.theme_id == "high-contrast" && r_hc_aa.ok && r_hc_aa.failed == 0u64 && r_hc_aa.passed == 7u64
+
+    // HighContrast MUST satisfy WCAG 2.1 AAA (>= 7.0:1 / >= 700) on ALL gates
+    let r_hc_aaa: ThemeTckReport = run_theme_tck_aaa(HighContrastTheme.new())
+    assert r_hc_aaa.ok && r_hc_aaa.failed == 0u64 && r_hc_aaa.passed == 7u64
+
+    // Standard AA theme (Ferro accent #dc2626 / #ffffff is 4.83:1) passes AA but fails AAA
+    let r_ferro_aaa: ThemeTckReport = run_theme_tck_aaa(FerroTheme.new())
+    assert !r_ferro_aaa.ok && r_ferro_aaa.failed >= 1u64
+}
+
+test "th_05_registry_brand_neutrality_and_adversarial_low_contrast_rejection" {
+    let ids: Vec<str> = list_official_theme_ids()
+    assert ids.len() == 7u64
+    assert ids[0u64] == "ferro"
+    assert ids[1u64] == "ferro-light"
+    assert ids[2u64] == "obsidian"
+    assert ids[3u64] == "paper"
+    assert ids[4u64] == "cobalt"
+    assert ids[5u64] == "cobalt-light"
+    assert ids[6u64] == "high-contrast"
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let id: str = ids[i]
+        let tk: ThemeTokens = resolve_theme_by_id(id)
+        assert tk.id == id
+        assert tk.font_display.contains("Syne")
+        assert tk.font_mono.contains("IBM Plex Mono")
+        assert wcag_contrast_x100(tk.text_primary, tk.bg_elevated) >= 450u64
+        assert wcag_contrast_x100(tk.text_muted, tk.bg_surface) >= 450u64
+        i = i + 1u64
+    }
+
+    // Unknown IDs fall back deterministically to "ferro"
+    let fallback: ThemeTokens = resolve_theme_by_id("nonexistent-brand")
+    assert fallback.id == "ferro" && fallback.is_dark
+
+    // Adversarial low-contrast theme MUST fail all 6 contrast gates
+    let bad_rep: ThemeTckReport = run_theme_tck(BadLowContrastTheme { tag: 1u8 })
+    assert !bad_rep.ok
+    assert bad_rep.passed == 1u64
+    assert bad_rep.failed == 6u64
+}
+
+test "th_06_theme_patches_wcag_gated_and_density_safe_area_css" {
+    // Valid accent patch succeeds and updates Tier 3 chart/terminal accent links
+    let good_accent: AccentThemePatch = AccentThemePatch.new(
+        Rgb { r: 29u8, g: 78u8, b: 216u8 },
+        Rgb { r: 255u8, g: 255u8, b: 255u8 },
+    )
+    let res_ok: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(FerroTheme.new(), good_accent)
+    let patched_ok: bool = match res_ok {
+        .Ok(tok) => rgb_eq(tok.accent, Rgb { r: 29u8, g: 78u8, b: 216u8 })
+            && rgb_eq(tok.charts.series_1, Rgb { r: 29u8, g: 78u8, b: 216u8 })
+            && rgb_eq(tok.terminal.cursor, Rgb { r: 29u8, g: 78u8, b: 216u8 }),
+        .Err(_r) => false,
+    }
+    assert patched_ok
+
+    // Adversarial low-contrast accent patch MUST be rejected by WCAG gate
+    let bad_accent: AccentThemePatch = AccentThemePatch.new(
+        Rgb { r: 220u8, g: 220u8, b: 220u8 },
+        Rgb { r: 255u8, g: 255u8, b: 255u8 },
+    )
+    let res_bad: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(FerroTheme.new(), bad_accent)
+    let rejected: bool = match res_bad {
+        .Ok(_tok) => false,
+        .Err(rep) => !rep.ok && rep.failed >= 1u64,
+    }
+    assert rejected
+
+    // Radius patch propagates to Tier 3 atom tokens
+    let r_patch: RadiusThemePatch = RadiusThemePatch.new(6u32)
+    let res_rad: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(PaperTheme.new(), r_patch)
+    let rad_ok: bool = match res_rad {
+        .Ok(tok) => tok.radius_sm == 6u32 && tok.radius_md == 12u32 && tok.radius_xl == 24u32 && tok.atoms.button.radius_px == 6u32 && tok.atoms.surface.radius_px == 12u32,
+        .Err(_r) => false,
+    }
+    assert rad_ok
+
+    // Density strategies & CSS emission
+    let d_cmp: str = emit_density_css_vars(CompactDensity.new())
+    let d_comf: str = emit_density_css_vars(ComfortableDensity.new())
+    let d_tch: str = emit_density_css_vars(TouchDensity.new())
+    assert d_cmp.contains("--ui-ctrl-h:28px;") && d_cmp.contains("--ui-line-height:1.40;")
+    assert d_comf.contains("--ui-ctrl-h:34px;") && d_comf.contains("--ui-line-height:1.50;")
+    assert d_tch.contains("--ui-ctrl-h:40px;") && d_tch.contains("--ui-line-height:1.55;")
+
+    // SafeAreaTokens OS presets & CSS emission
+    let sa_mac: SafeAreaTokens = SafeAreaTokens.macos()
+    let sa_win: SafeAreaTokens = SafeAreaTokens.windows()
+    let sa_lin: SafeAreaTokens = SafeAreaTokens.linux()
+    let sa_web: SafeAreaTokens = SafeAreaTokens.web()
+    let sa_mob: SafeAreaTokens = SafeAreaTokens.mobile()
+    assert sa_mac.top == 28u32 && sa_mac.left == 78u32
+    assert sa_win.top == 32u32 && sa_win.right == 138u32
+    assert sa_lin.top == 32u32 && sa_lin.right == 96u32
+    assert sa_web.top == 0u32 && sa_web.left == 0u32
+    assert sa_mob.top == 44u32 && sa_mob.bottom == 34u32
+    let sa_css: str = emit_safe_area_css_vars(sa_mac)
+    assert sa_css.contains("--os-inset-top:28px;") && sa_css.contains("--os-inset-left:78px;")
+
+    // FullThemePatch, primitive scales, SemanticColors & density registry
+    let rep_full: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(
+        FerroTheme.new(),
+        FullThemePatch { replacement: ObsidianTheme.new().tokens() },
+    )
+    let full_ok: bool = match rep_full {
+        .Ok(tok) => tok.id == "obsidian",
+        .Err(_e) => false,
+    }
+    assert full_ok
+
+    assert is_official_theme_id("cobalt") && is_official_theme_id("cobalt-light")
+    assert !is_official_theme_id("unknown-theme")
+    assert resolve_density_by_id("compact").control_height == 28u32
+    assert resolve_density_by_id("touch").control_height == 40u32
+    assert resolve_density_by_id("other").control_height == 34u32
+    assert density_mode_name(DensityMode.Touch) == "touch"
+
+    let sem: SemanticColors = semantic_colors_from_tokens(FerroTheme.new().tokens())
+    let tri: SemanticColorTriplet = semantic_accent_triplet(sem)
+    assert rgb_eq(tri.base, sem.accent) && rgb_eq(tri.fg, sem.accent_fg) && rgb_eq(tri.soft, sem.accent_soft)
+    assert SpacingScale.standard().xl == 24u32
+    assert TypeScale.standard().md == 14u32
+    assert ElevationScale.dark().md.contains("rgba(0,0,0")
+    assert ElevationScale.light().md.contains("rgba(15,23,42")
+}

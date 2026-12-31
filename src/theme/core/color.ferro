@@ -1,0 +1,164 @@
+// Ferro Theme — sRGB Color Primitives, Hex Parsing/Formatting, Blending & 24-Bit TrueColor ANSI.
+// Pure Ferro, zero vtables, zero libm dependencies.
+namespace theme;
+
+@derive(Copy)
+pub struct Rgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+pub fn Rgb.new(r: u8, g: u8, b: u8) -> Rgb {
+    Rgb { r: r, g: g, b: b }
+}
+
+pub fn rgb_eq(a: Rgb, b: Rgb) -> bool {
+    a.r == b.r && a.g == b.g && a.b == b.b
+}
+
+priv fn th_clr_hex_nib(b: u8) -> u8 {
+    if b >= 48u8 && b <= 57u8 { return b - 48u8 }
+    if b >= 97u8 && b <= 102u8 { return b - 87u8 }
+    if b >= 65u8 && b <= 70u8 { return b - 55u8 }
+    255u8
+}
+
+@noinline
+priv fn th_clr_push_hex_byte(mut out: str, b: u8) {
+    let lut: str = "0123456789abcdef"
+    out.push_byte(lut.byte((b >> 4u8).to_u64()))
+    out.push_byte(lut.byte((b & 15u8).to_u64()))
+}
+
+@noinline
+pub fn push_rgb_hex(mut out: str, c: Rgb) {
+    out.push_byte(35u8)
+    th_clr_push_hex_byte(mut out, c.r)
+    th_clr_push_hex_byte(mut out, c.g)
+    th_clr_push_hex_byte(mut out, c.b)
+}
+
+pub fn rgb_to_hex(c: Rgb) -> str {
+    let out: str = ""
+    push_rgb_hex(mut out, c)
+    out
+}
+
+@noinline
+pub fn rgb_from_hex6(hex: str) -> Option<Rgb> {
+    let n: u64 = hex.len()
+    let off: u64 = 0u64
+    if n == 7u64 && hex.byte(0u64) == 35u8 {
+        off = 1u64
+    } else if n != 6u64 {
+        return Option<Rgb>.None
+    }
+    let r1: u8 = th_clr_hex_nib(hex.byte(off))
+    let r2: u8 = th_clr_hex_nib(hex.byte(off + 1u64))
+    let g1: u8 = th_clr_hex_nib(hex.byte(off + 2u64))
+    let g2: u8 = th_clr_hex_nib(hex.byte(off + 3u64))
+    let b1: u8 = th_clr_hex_nib(hex.byte(off + 4u64))
+    let b2: u8 = th_clr_hex_nib(hex.byte(off + 5u64))
+    if r1 > 15u8 || r2 > 15u8 || g1 > 15u8 || g2 > 15u8 || b1 > 15u8 || b2 > 15u8 {
+        return Option<Rgb>.None
+    }
+    Option<Rgb>.Some(Rgb {
+        r: (r1 << 4u8) | r2,
+        g: (g1 << 4u8) | g2,
+        b: (b1 << 4u8) | b2,
+    })
+}
+
+priv fn th_clr_mix_ch(a: u8, b: u8, pct: u32) -> u8 {
+    let inv: u32 = 100u32 - pct
+    let v: u32 = (a.to_u32() * inv + b.to_u32() * pct + 50u32) / 100u32
+    if v > 255u32 { return 255u8 }
+    v.to_u8()
+}
+
+pub fn rgb_mix(a: Rgb, b: Rgb, pct_0_100: u32) -> Rgb {
+    let p: u32 = if pct_0_100 > 100u32 { 100u32 } else { pct_0_100 }
+    if p == 0u32 { return a }
+    if p == 100u32 { return b }
+    Rgb {
+        r: th_clr_mix_ch(a.r, b.r, p),
+        g: th_clr_mix_ch(a.g, b.g, p),
+        b: th_clr_mix_ch(a.b, b.b, p),
+    }
+}
+
+pub fn rgb_tint(c: Rgb, pct_0_100: u32) -> Rgb {
+    rgb_mix(c, Rgb { r: 255u8, g: 255u8, b: 255u8 }, pct_0_100)
+}
+
+pub fn rgb_shade(c: Rgb, pct_0_100: u32) -> Rgb {
+    rgb_mix(c, Rgb { r: 0u8, g: 0u8, b: 0u8 }, pct_0_100)
+}
+
+@noinline
+pub fn push_rgb_with_alpha_css(mut out: str, c: Rgb, alpha_x100: u32) {
+    let a: u32 = if alpha_x100 > 100u32 { 100u32 } else { alpha_x100 }
+    out.push("rgba(")
+    out.push_u64(c.r.to_u64())
+    out.push(", ")
+    out.push_u64(c.g.to_u64())
+    out.push(", ")
+    out.push_u64(c.b.to_u64())
+    out.push(", ")
+    if a == 0u32 {
+        out.push("0")
+    } else if a >= 100u32 {
+        out.push("1")
+    } else {
+        out.push("0.")
+        if a < 10u32 { out.push("0") }
+        out.push_u64(a.to_u64())
+    }
+    out.push(")")
+}
+
+pub fn rgb_with_alpha_css(c: Rgb, alpha_x100: u32) -> str {
+    let out: str = ""
+    push_rgb_with_alpha_css(mut out, c, alpha_x100)
+    out
+}
+
+@noinline
+priv fn th_clr_push_ansi_rgb(mut out: str, is_bg: bool, c: Rgb) {
+    out.push_byte(27u8)
+    if is_bg { out.push("[48;2;") } else { out.push("[38;2;") }
+    out.push_u64(c.r.to_u64())
+    out.push(";")
+    out.push_u64(c.g.to_u64())
+    out.push(";")
+    out.push_u64(c.b.to_u64())
+    out.push("m")
+}
+
+pub fn push_ansi_fg(mut out: str, c: Rgb) { th_clr_push_ansi_rgb(mut out, false, c) }
+pub fn push_ansi_bg(mut out: str, c: Rgb) { th_clr_push_ansi_rgb(mut out, true, c) }
+
+@noinline
+pub fn push_ansi_reset(mut out: str) {
+    out.push_byte(27u8)
+    out.push("[0m")
+}
+
+pub fn ansi_fg(c: Rgb) -> str {
+    let out: str = ""
+    push_ansi_fg(mut out, c)
+    out
+}
+
+pub fn ansi_bg(c: Rgb) -> str {
+    let out: str = ""
+    push_ansi_bg(mut out, c)
+    out
+}
+
+pub fn ansi_reset() -> str {
+    let out: str = ""
+    push_ansi_reset(mut out)
+    out
+}

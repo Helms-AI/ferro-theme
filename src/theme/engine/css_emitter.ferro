@@ -1,0 +1,188 @@
+// Ferro Theme — Tier 1 + Tier 2 + Tier 3 CSS Custom Property Emitter, Density & SafeArea CSS.
+namespace theme;
+
+@noinline
+priv fn th_css_push_rgb(mut out: str, c: Rgb) {
+    push_rgb_hex(mut out, c)
+    out.push(";\n")
+}
+
+@noinline
+priv fn th_css_push_px(mut out: str, v: u32) {
+    out.push_u64(v.to_u64())
+    out.push("px;\n")
+}
+
+@noinline
+priv fn th_css_push_u32(mut out: str, v: u32) {
+    out.push_u64(v.to_u64())
+    out.push(";\n")
+}
+
+@noinline
+priv fn th_css_push_opacity(mut out: str, pct_x100: u32) {
+    if pct_x100 == 0u32 {
+        out.push("0;\n")
+    } else if pct_x100 >= 100u32 {
+        out.push("1;\n")
+    } else {
+        out.push("0.")
+        if pct_x100 < 10u32 { out.push("0") }
+        out.push_u64(pct_x100.to_u64())
+        out.push(";\n")
+    }
+}
+
+@noinline
+pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
+    out.push(selector)
+    if t.is_dark {
+        out.push(" {\n  color-scheme: dark;\n  --ui-bg-canvas: ")
+    } else {
+        out.push(" {\n  color-scheme: light;\n  --ui-bg-canvas: ")
+    }
+    th_css_push_rgb(mut out, t.bg_canvas)
+    out.push("  --ui-bg-surface: "); th_css_push_rgb(mut out, t.bg_surface)
+    out.push("  --ui-bg-elevated: "); th_css_push_rgb(mut out, t.bg_elevated)
+    out.push("  --ui-border-subtle: "); th_css_push_rgb(mut out, t.border_subtle)
+    out.push("  --ui-border-strong: "); th_css_push_rgb(mut out, t.border_strong)
+    out.push("  --ui-text-primary: "); th_css_push_rgb(mut out, t.text_primary)
+    out.push("  --ui-text-secondary: "); th_css_push_rgb(mut out, t.text_secondary)
+    out.push("  --ui-text-muted: "); th_css_push_rgb(mut out, t.text_muted)
+    out.push("  --ui-accent: "); th_css_push_rgb(mut out, t.accent)
+    out.push("  --ui-accent-fg: "); th_css_push_rgb(mut out, t.accent_fg)
+    out.push("  --ui-success: "); th_css_push_rgb(mut out, t.success)
+    out.push("  --ui-warning: "); th_css_push_rgb(mut out, t.warning)
+    out.push("  --ui-danger: "); th_css_push_rgb(mut out, t.danger)
+    out.push("  --ui-info: "); th_css_push_rgb(mut out, t.info)
+    out.push("  --ui-signal: "); th_css_push_rgb(mut out, t.signal)
+    out.push("  --ui-signal-node: "); th_css_push_rgb(mut out, t.signal_node)
+    out.push("  --ui-focus-ring: "); th_css_push_rgb(mut out, t.focus_ring)
+    out.push("  --ui-accent-soft: "); th_css_push_rgb(mut out, t.accent_soft)
+    out.push("  --ui-signal-soft: "); th_css_push_rgb(mut out, t.signal_soft)
+    out.push("  --ui-success-soft: "); th_css_push_rgb(mut out, t.success_soft)
+    out.push("  --ui-warning-soft: "); th_css_push_rgb(mut out, t.warning_soft)
+    out.push("  --ui-danger-soft: "); th_css_push_rgb(mut out, t.danger_soft)
+    out.push("  --ui-info-soft: "); th_css_push_rgb(mut out, t.info_soft)
+    out.push("  --ui-radius-sm: "); th_css_push_px(mut out, t.radius_sm)
+    out.push("  --ui-radius-md: "); th_css_push_px(mut out, t.radius_md)
+    out.push("  --ui-radius-lg: "); th_css_push_px(mut out, t.radius_lg)
+    out.push("  --ui-radius-xl: "); th_css_push_px(mut out, t.radius_xl)
+    out.push("  --ui-space-xs: "); th_css_push_px(mut out, t.space_xs)
+    out.push("  --ui-space-sm: "); th_css_push_px(mut out, t.space_sm)
+    out.push("  --ui-space-md: "); th_css_push_px(mut out, t.space_md)
+    out.push("  --ui-space-lg: "); th_css_push_px(mut out, t.space_lg)
+    out.push("  --ui-space-xl: "); th_css_push_px(mut out, t.space_xl)
+    out.push("  --ui-border-w: "); th_css_push_px(mut out, t.border_w_px)
+    out.push("  --ui-focus-ring-w: "); th_css_push_px(mut out, t.focus_ring_w_px)
+    out.push("  --ui-opacity-disabled: "); th_css_push_opacity(mut out, t.opacity_disabled_x100)
+    out.push("  --ui-font-display: "); out.push(t.font_display)
+    out.push(";\n  --ui-font-sans: "); out.push(t.font_sans)
+    out.push(";\n  --ui-font-mono: "); out.push(t.font_mono)
+    out.push(";\n  --ui-accent-subtle: var(--ui-accent-soft);\n  --ui-success-subtle: var(--ui-success-soft);\n  --ui-warning-subtle: var(--ui-warning-soft);\n  --ui-danger-subtle: var(--ui-danger-soft);\n  --ui-info-subtle: var(--ui-info-soft);\n  --ui-ring: var(--ui-focus-ring);\n")
+    let elev: ElevationScale = if t.is_dark { ElevationScale.dark() } else { ElevationScale.light() }
+    out.push("  --ui-shadow-xs: "); out.push(elev.xs)
+    out.push(";\n  --ui-shadow-sm: "); out.push(elev.sm)
+    out.push(";\n  --ui-shadow-md: "); out.push(elev.md)
+    out.push(";\n  --ui-shadow-lg: "); out.push(elev.lg)
+    out.push(";\n  --ui-text-xs: 11px;\n  --ui-text-sm: 12px;\n  --ui-text-md: 14px;\n  --ui-text-lg: 16px;\n  --ui-text-xl: 20px;\n  --ui-text-2xl: 24px;\n  --ui-z-sticky: 10;\n  --ui-z-dropdown: 20;\n  --ui-z-drawer: 30;\n  --ui-z-modal: 40;\n  --ui-z-toast: 50;\n  --ui-dur-fast: ")
+    out.push_u64(t.dur_fast_ms.to_u64()); out.push("ms;\n  --ui-dur-med: ")
+    out.push_u64(t.dur_med_ms.to_u64()); out.push("ms;\n  --ui-dur-slow: ")
+    out.push_u64(t.dur_slow_ms.to_u64()); out.push("ms;\n  --ui-ease: ")
+    out.push(if t.ease_curve.len() > 0u64 { t.ease_curve } else { "cubic-bezier(0.2,0,0,1)" })
+    out.push(";\n")
+
+    // Tier 3 — Per-Atom Custom Properties
+    out.push("  --ui-btn-radius: "); th_css_push_px(mut out, t.atoms.button.radius_px)
+    out.push("  --ui-btn-border-w: "); th_css_push_px(mut out, t.atoms.button.border_w_px)
+    out.push("  --ui-btn-font-weight: "); th_css_push_u32(mut out, t.atoms.button.font_weight)
+    out.push("  --ui-btn-px: "); th_css_push_px(mut out, t.atoms.button.pad_x_px)
+    out.push("  --ui-btn-py: "); th_css_push_px(mut out, t.atoms.button.pad_y_px)
+    out.push("  --ui-input-bg: var(--ui-bg-surface);\n  --ui-input-border: var(--ui-border-subtle);\n")
+    out.push("  --ui-input-radius: "); th_css_push_px(mut out, t.atoms.input.radius_px)
+    out.push("  --ui-input-border-w: "); th_css_push_px(mut out, t.atoms.input.border_w_px)
+    out.push("  --ui-badge-radius: "); th_css_push_px(mut out, t.atoms.badge.radius_px)
+    out.push("  --ui-badge-border-w: "); th_css_push_px(mut out, t.atoms.badge.border_w_px)
+    out.push("  --ui-badge-font-size: "); th_css_push_px(mut out, t.atoms.badge.font_size_px)
+    out.push("  --ui-badge-font-weight: "); th_css_push_u32(mut out, t.atoms.badge.font_weight)
+    out.push("  --ui-toggle-track-w: "); th_css_push_px(mut out, t.atoms.toggle.track_w_px)
+    out.push("  --ui-toggle-track-h: "); th_css_push_px(mut out, t.atoms.toggle.track_h_px)
+    out.push("  --ui-toggle-thumb: "); th_css_push_px(mut out, t.atoms.toggle.thumb_px)
+    out.push("  --ui-surface-radius: "); th_css_push_px(mut out, t.atoms.surface.radius_px)
+    out.push("  --ui-surface-pad: "); th_css_push_px(mut out, t.atoms.surface.pad_px)
+
+    // Tier 3 — Chart Palette & Chrome Custom Properties
+    out.push("  --ui-chart-s1: "); th_css_push_rgb(mut out, t.charts.series_1)
+    out.push("  --ui-chart-s2: "); th_css_push_rgb(mut out, t.charts.series_2)
+    out.push("  --ui-chart-s3: "); th_css_push_rgb(mut out, t.charts.series_3)
+    out.push("  --ui-chart-s4: "); th_css_push_rgb(mut out, t.charts.series_4)
+    out.push("  --ui-chart-s5: "); th_css_push_rgb(mut out, t.charts.series_5)
+    out.push("  --ui-chart-s6: "); th_css_push_rgb(mut out, t.charts.series_6)
+    out.push("  --ui-chart-s7: "); th_css_push_rgb(mut out, t.charts.series_7)
+    out.push("  --ui-chart-s8: "); th_css_push_rgb(mut out, t.charts.series_8)
+    out.push("  --ui-chart-grid: "); th_css_push_rgb(mut out, t.charts.grid)
+    out.push("  --ui-chart-axis: "); th_css_push_rgb(mut out, t.charts.axis)
+    out.push("  --ui-chart-tick: "); th_css_push_rgb(mut out, t.charts.tick)
+    out.push("  --ui-chart-tooltip-bg: "); th_css_push_rgb(mut out, t.charts.tooltip_bg)
+    out.push("  --ui-chart-tooltip-fg: "); th_css_push_rgb(mut out, t.charts.tooltip_fg)
+    out.push("  --ui-chart-tooltip-border: "); th_css_push_rgb(mut out, t.charts.tooltip_border)
+    out.push("  --ui-chart-swatch-radius: "); th_css_push_px(mut out, t.charts.swatch_radius_px)
+    out.push("  --ui-chart-line-w: "); th_css_push_px(mut out, t.charts.line_width_px)
+
+    // Tier 3 — Terminal Custom Properties
+    out.push("  --ui-term-bg: "); th_css_push_rgb(mut out, t.terminal.bg)
+    out.push("  --ui-term-fg: "); th_css_push_rgb(mut out, t.terminal.fg)
+    out.push("  --ui-term-cursor: "); th_css_push_rgb(mut out, t.terminal.cursor)
+    out.push("  --ui-term-selection: "); th_css_push_rgb(mut out, t.terminal.selection_bg)
+    out.push("  --ui-term-red: "); th_css_push_rgb(mut out, t.terminal.ansi_red)
+    out.push("  --ui-term-green: "); th_css_push_rgb(mut out, t.terminal.ansi_green)
+    out.push("  --ui-term-yellow: "); th_css_push_rgb(mut out, t.terminal.ansi_yellow)
+    out.push("  --ui-term-blue: "); th_css_push_rgb(mut out, t.terminal.ansi_blue)
+    out.push("  --ui-term-magenta: "); th_css_push_rgb(mut out, t.terminal.ansi_magenta)
+    out.push("  --ui-term-cyan: "); th_css_push_rgb(mut out, t.terminal.ansi_cyan)
+    out.push("  --ui-term-muted: "); th_css_push_rgb(mut out, t.terminal.ansi_muted)
+    out.push("}\n")
+}
+
+pub fn emit_theme_css_vars(t: ThemeTokens) -> str {
+    let out: str = ""
+    let tok: ThemeTokens = t
+    push_theme_css_vars(mut out, ":root", mut tok)
+    out
+}
+
+@noinline
+pub fn push_density_css_vars(mut out: str, d: DensityTokens) {
+    let lh_int: u64 = (d.line_height_x100 / 100u32).to_u64()
+    let lh_frac: u64 = (d.line_height_x100 % 100u32).to_u64()
+    out.push(":root{--ui-ctrl-h:"); out.push_u64(d.control_height.to_u64())
+    out.push("px;--ui-ctrl-px:"); out.push_u64(d.pad_x.to_u64())
+    out.push("px;--ui-ctrl-py:"); out.push_u64(d.pad_y.to_u64())
+    out.push("px;--ui-gap:"); out.push_u64(d.gap.to_u64())
+    out.push("px;--ui-font-size:"); out.push_u64(d.font_size.to_u64())
+    out.push("px;--ui-line-height:"); out.push_u64(lh_int); out.push(".")
+    if lh_frac < 10u64 { out.push("0") }
+    out.push_u64(lh_frac)
+    out.push(";}\n")
+}
+
+pub fn emit_density_css_vars<D: DensityStrategy>(strat: D) -> str {
+    let out: str = ""
+    push_density_css_vars(mut out, strat.density_tokens())
+    out
+}
+
+@noinline
+pub fn push_safe_area_css_vars(mut out: str, sa: SafeAreaTokens) {
+    out.push(":root{--os-inset-top:"); out.push_u64(sa.top.to_u64())
+    out.push("px;--os-inset-left:"); out.push_u64(sa.left.to_u64())
+    out.push("px;--os-inset-right:"); out.push_u64(sa.right.to_u64())
+    out.push("px;--os-inset-bottom:"); out.push_u64(sa.bottom.to_u64())
+    out.push("px;}\n.ui-hdr{padding-top:calc(9px + var(--os-inset-top));padding-left:calc(16px + var(--os-inset-left));padding-right:calc(16px + var(--os-inset-right));}\n")
+}
+
+pub fn emit_safe_area_css_vars(sa: SafeAreaTokens) -> str {
+    let out: str = ""
+    push_safe_area_css_vars(mut out, sa)
+    out
+}

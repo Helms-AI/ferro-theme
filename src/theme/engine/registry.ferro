@@ -1,0 +1,66 @@
+// Ferro Theme — Brand-Neutral Theme & Density Strategy Registry.
+namespace theme;
+
+@noinline
+pub fn resolve_theme_into(id: str, mut out: ThemeTokens) {
+    if id == "obsidian" {
+        obsidian_theme_into(mut out)
+        return ()
+    }
+    if id == "paper" {
+        paper_theme_into(mut out)
+        return ()
+    }
+    if id == "cobalt" {
+        cobalt_theme_into(mut out)
+        return ()
+    }
+    if id == "cobalt-light" {
+        cobalt_light_theme_into(mut out)
+        return ()
+    }
+    if id == "high-contrast" {
+        high_contrast_theme_into(mut out)
+        return ()
+    }
+    if id == "ferro-light" {
+        ferro_light_theme_into(mut out)
+        return ()
+    }
+    ferro_theme_into(mut out)
+}
+
+@noinline
+pub fn resolve_theme_by_id(id: str) -> ThemeTokens {
+    let out: ThemeTokens = default_theme_tokens()
+    resolve_theme_into(id, mut out)
+    out
+}
+
+pub fn list_official_theme_ids() -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    out.push("ferro")
+    out.push("ferro-light")
+    out.push("obsidian")
+    out.push("paper")
+    out.push("cobalt")
+    out.push("cobalt-light")
+    out.push("high-contrast")
+    out
+}
+
+pub fn is_official_theme_id(id: str) -> bool {
+    id == "ferro"
+        || id == "ferro-light"
+        || id == "obsidian"
+        || id == "paper"
+        || id == "cobalt"
+        || id == "cobalt-light"
+        || id == "high-contrast"
+}
+
+pub fn resolve_density_by_id(id: str) -> DensityTokens {
+    if id == "compact" { return CompactDensity.new().density_tokens() }
+    if id == "touch" { return TouchDensity.new().density_tokens() }
+    ComfortableDensity.new().density_tokens()
+}

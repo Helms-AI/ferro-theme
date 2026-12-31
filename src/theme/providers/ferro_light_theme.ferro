@@ -1,0 +1,33 @@
+// Ferro Theme — Flagship Light Theme Provider ("ferro-light").
+namespace theme;
+
+@derive(Copy)
+pub struct FerroLightTheme {
+    pub tag: u8,
+}
+
+pub fn FerroLightTheme.new() -> FerroLightTheme {
+    FerroLightTheme { tag: 2u8 }
+}
+
+@noinline
+pub fn ferro_light_theme_into(mut out: ThemeTokens) {
+    populate_theme_tokens_into(
+        mut out,
+        "ferro-light",
+        "Ferro Light",
+        false,
+        "f8fafcfffffff1f5f9e2e8f094a3b80f172a47556964748bb91c1cffffff15803db45309b91c1c",
+        "0284c7b45309ea580cb91c1cfee2e2ffedd5dcfce7fef3c7fee2e2e0f2fe",
+        4u32,
+    )
+}
+
+impl ThemeProvider for FerroLightTheme {
+    fn theme_id(self) -> str { "ferro-light" }
+    fn tokens(self) -> ThemeTokens {
+        let out: ThemeTokens = default_theme_tokens()
+        ferro_light_theme_into(mut out)
+        out
+    }
+}

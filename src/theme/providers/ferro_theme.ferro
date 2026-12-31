@@ -1,0 +1,33 @@
+// Ferro Theme — Flagship Dark Theme Provider ("ferro").
+namespace theme;
+
+@derive(Copy)
+pub struct FerroTheme {
+    pub tag: u8,
+}
+
+pub fn FerroTheme.new() -> FerroTheme {
+    FerroTheme { tag: 1u8 }
+}
+
+@noinline
+pub fn ferro_theme_into(mut out: ThemeTokens) {
+    populate_theme_tokens_into(
+        mut out,
+        "ferro",
+        "Ferro",
+        true,
+        "0b0d121317201c212e272e3f3e4860f1f5f9a1adbf7c879bdc2626ffffff34d399fbbf24f87171",
+        "38bdf8f97316f97316dc26262c11142e17090b29202b21092e11140e2536",
+        4u32,
+    )
+}
+
+impl ThemeProvider for FerroTheme {
+    fn theme_id(self) -> str { "ferro" }
+    fn tokens(self) -> ThemeTokens {
+        let out: ThemeTokens = default_theme_tokens()
+        ferro_theme_into(mut out)
+        out
+    }
+}

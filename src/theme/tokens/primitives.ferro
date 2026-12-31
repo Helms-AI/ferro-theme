@@ -1,0 +1,127 @@
+// Ferro Theme — Tier 1 Primitive Scales (Spacing, Radius, Typography, Border, Elevation, Motion, Opacity).
+namespace theme;
+
+@derive(Copy)
+pub struct SpacingScale {
+    pub xs: u32,
+    pub sm: u32,
+    pub md: u32,
+    pub lg: u32,
+    pub xl: u32,
+    pub xxl: u32,
+}
+
+pub fn SpacingScale.standard() -> SpacingScale {
+    SpacingScale { xs: 4u32, sm: 8u32, md: 12u32, lg: 16u32, xl: 24u32, xxl: 32u32 }
+}
+
+@derive(Copy)
+pub struct RadiusScale {
+    pub none: u32,
+    pub sm: u32,
+    pub md: u32,
+    pub lg: u32,
+    pub xl: u32,
+    pub full: u32,
+}
+
+pub fn RadiusScale.from_sm(r_sm: u32) -> RadiusScale {
+    RadiusScale {
+        none: 0u32,
+        sm: r_sm,
+        md: r_sm * 2u32,
+        lg: r_sm * 3u32,
+        xl: r_sm * 4u32,
+        full: 9999u32,
+    }
+}
+
+@derive(Copy)
+pub struct TypeScale {
+    pub xs: u32,
+    pub sm: u32,
+    pub md: u32,
+    pub lg: u32,
+    pub xl: u32,
+    pub xxl: u32,
+}
+
+pub fn TypeScale.standard() -> TypeScale {
+    TypeScale { xs: 11u32, sm: 12u32, md: 14u32, lg: 16u32, xl: 20u32, xxl: 24u32 }
+}
+
+@derive(Copy)
+pub struct BorderScale {
+    pub hairline_px: u32,
+    pub default_px: u32,
+    pub strong_px: u32,
+    pub focus_ring_px: u32,
+}
+
+pub fn BorderScale.standard() -> BorderScale {
+    BorderScale { hairline_px: 1u32, default_px: 1u32, strong_px: 2u32, focus_ring_px: 2u32 }
+}
+
+pub fn BorderScale.high_contrast() -> BorderScale {
+    BorderScale { hairline_px: 1u32, default_px: 2u32, strong_px: 3u32, focus_ring_px: 3u32 }
+}
+
+pub struct ElevationScale {
+    pub xs: str,
+    pub sm: str,
+    pub md: str,
+    pub lg: str,
+}
+
+pub fn ElevationScale.dark() -> ElevationScale {
+    ElevationScale {
+        xs: "0 1px 2px rgba(0,0,0,0.35)",
+        sm: "0 2px 6px rgba(0,0,0,0.42)",
+        md: "0 8px 24px rgba(0,0,0,0.52)",
+        lg: "0 18px 48px rgba(0,0,0,0.66)",
+    }
+}
+
+pub fn ElevationScale.light() -> ElevationScale {
+    ElevationScale {
+        xs: "0 1px 2px rgba(15,23,42,0.06)",
+        sm: "0 2px 6px rgba(15,23,42,0.08)",
+        md: "0 8px 24px rgba(15,23,42,0.12)",
+        lg: "0 18px 48px rgba(15,23,42,0.18)",
+    }
+}
+
+pub struct MotionScale {
+    pub dur_fast_ms: u32,
+    pub dur_med_ms: u32,
+    pub dur_slow_ms: u32,
+    pub ease_curve: str,
+}
+
+pub fn MotionScale.standard() -> MotionScale {
+    MotionScale {
+        dur_fast_ms: 120u32,
+        dur_med_ms: 200u32,
+        dur_slow_ms: 400u32,
+        ease_curve: "cubic-bezier(0.2,0,0,1)",
+    }
+}
+
+@derive(Copy)
+pub struct OpacityScale {
+    pub disabled_x100: u32,
+    pub muted_x100: u32,
+    pub subtle_x100: u32,
+    pub backdrop_x100: u32,
+    pub opaque_x100: u32,
+}
+
+pub fn OpacityScale.standard() -> OpacityScale {
+    OpacityScale {
+        disabled_x100: 52u32,
+        muted_x100: 72u32,
+        subtle_x100: 16u32,
+        backdrop_x100: 58u32,
+        opaque_x100: 100u32,
+    }
+}

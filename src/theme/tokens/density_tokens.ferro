@@ -1,0 +1,28 @@
+// Ferro Theme — Tier 2 Density Mode & Control Sizing Tokens.
+namespace theme;
+
+@derive(Copy)
+pub enum DensityMode {
+    Compact,
+    Comfortable,
+    Touch,
+}
+
+@derive(Copy)
+pub struct DensityTokens {
+    pub mode: DensityMode,
+    pub control_height: u32,
+    pub pad_x: u32,
+    pub pad_y: u32,
+    pub gap: u32,
+    pub font_size: u32,
+    pub line_height_x100: u32,
+}
+
+pub fn density_mode_name(m: DensityMode) -> str {
+    match m {
+        .Compact => "compact",
+        .Comfortable => "comfortable",
+        .Touch => "touch",
+    }
+}

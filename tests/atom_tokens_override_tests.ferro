@@ -1,0 +1,113 @@
+// Ferro Theme — Tier 3 Atom Tokens, AtomThemeOverride CSS Emission & WCAG Override Guard Tests.
+namespace theme.tests;
+
+test "th_07_tier3_atom_tokens_and_css_custom_properties" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    assert t.atoms.button.radius_px == 4u32
+    assert t.atoms.input.radius_px == 4u32
+    assert t.atoms.badge.radius_px == 4u32
+    assert t.atoms.toggle.track_h_px == 20u32
+    assert t.atoms.surface.radius_px == 8u32
+    assert t.border_w_px == 1u32
+    assert t.focus_ring_w_px == 2u32
+    assert t.opacity_disabled_x100 == 52u32
+
+    let hc: ThemeTokens = HighContrastTheme.new().tokens()
+    assert hc.atoms.button.radius_px == 2u32
+    assert hc.border_w_px == 2u32
+    assert hc.focus_ring_w_px == 3u32
+
+    let css: str = emit_theme_css_vars(t)
+    assert css.contains(":root {")
+    assert css.contains("color-scheme: dark;")
+    assert css.contains("--ui-bg-canvas: #0b0d12;")
+    assert css.contains("--ui-radius-xl: 16px;")
+    assert css.contains("--ui-btn-radius: 4px;")
+    assert css.contains("--ui-input-radius: 4px;")
+    assert css.contains("--ui-badge-radius: 4px;")
+    assert css.contains("--ui-toggle-track-h: 20px;")
+    assert css.contains("--ui-chart-s1: #dc2626;")
+    assert css.contains("--ui-chart-s8:")
+    assert css.contains("--ui-chart-grid:")
+    assert css.contains("--ui-chart-axis:")
+    assert css.contains("--ui-chart-tick:")
+    assert css.contains("--ui-term-bg: #0b0d12;")
+    assert css.contains("--ui-term-fg: #f1f5f9;")
+}
+
+test "th_08_atom_override_fluent_builder_css_and_resolution" {
+    let t: ThemeTokens = PaperTheme.new().tokens()
+    let empty: AtomThemeOverride = AtomThemeOverride.none()
+    assert empty.is_empty()
+    let empty_css: str = ""
+    push_atom_override_inline_css(mut empty_css, empty)
+    assert empty_css == ""
+
+    // Fallback when empty
+    let def_fg: Rgb = resolve_atom_fg(t, empty, t.text_primary)
+    let def_bg: Rgb = resolve_atom_bg(t, empty, t.bg_surface)
+    assert rgb_eq(def_fg, t.text_primary)
+    assert rgb_eq(def_bg, t.bg_surface)
+
+    // Populated fluent override
+    let ov: AtomThemeOverride = AtomThemeOverride.none()
+        .with_bg(Rgb { r: 15u8, g: 23u8, b: 42u8 })
+        .with_fg(Rgb { r: 248u8, g: 250u8, b: 252u8 })
+        .with_border(Rgb { r: 51u8, g: 65u8, b: 85u8 })
+        .with_accent(Rgb { r: 56u8, g: 189u8, b: 248u8 })
+        .with_radius(10u32)
+        .with_border_width(2u32)
+        .with_padding(14u32, 8u32)
+        .with_font_size(15u32)
+        .with_font_weight(600u32)
+        .with_focus_ring(3u32)
+
+    assert !ov.is_empty()
+    assert rgb_eq(resolve_atom_fg(t, ov, t.text_primary), Rgb { r: 248u8, g: 250u8, b: 252u8 })
+    assert rgb_eq(resolve_atom_bg(t, ov, t.bg_surface), Rgb { r: 15u8, g: 23u8, b: 42u8 })
+
+    let css: str = ""
+    push_atom_override_inline_css(mut css, ov)
+    assert css.contains("--ui-atom-bg:#0f172a;")
+    assert css.contains("--ui-atom-fg:#f8fafc;")
+    assert css.contains("--ui-atom-border:#334155;")
+    assert css.contains("--ui-accent:#38bdf8;")
+    assert css.contains("border-radius:10px;")
+    assert css.contains("border-width:2px;")
+    assert css.contains("padding:8px 14px;")
+    assert css.contains("font-size:15px;")
+    assert css.contains("font-weight:600;")
+    assert css.contains("--ui-focus-ring-w:3px;")
+}
+
+test "th_09_atom_override_wcag_contrast_guard_rejects_bad_pairs" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+
+    // Inherited override passes
+    let rep_empty: ThemeTckReport = audit_atom_override_contrast(t, AtomThemeOverride.none())
+    assert rep_empty.ok && rep_empty.failed == 0u64
+
+    // High-contrast override passes
+    let good_ov: AtomThemeOverride = AtomThemeOverride.none()
+        .with_bg(Rgb { r: 10u8, g: 12u8, b: 18u8 })
+        .with_fg(Rgb { r: 245u8, g: 247u8, b: 250u8 })
+    let rep_good: ThemeTckReport = audit_atom_override_contrast(t, good_ov)
+    assert rep_good.ok && rep_good.failed == 0u64
+
+    // Adversarial low-contrast override MUST fail (both fg+bg pair and low-contrast accent)
+    let bad_ov: AtomThemeOverride = AtomThemeOverride.none()
+        .with_bg(Rgb { r: 40u8, g: 40u8, b: 40u8 })
+        .with_fg(Rgb { r: 62u8, g: 62u8, b: 62u8 })
+    let rep_bad: ThemeTckReport = audit_atom_override_contrast(t, bad_ov)
+    assert !rep_bad.ok && rep_bad.failed >= 1u64
+
+    // Dark fg override on dark theme surface fails
+    let bad_fg_only: AtomThemeOverride = AtomThemeOverride.none()
+        .with_fg(Rgb { r: 28u8, g: 32u8, b: 40u8 })
+    assert !audit_atom_override_contrast(t, bad_fg_only).ok
+
+    // Light accent override with white default accent_fg fails
+    let bad_acc_only: AtomThemeOverride = AtomThemeOverride.none()
+        .with_accent(Rgb { r: 240u8, g: 240u8, b: 240u8 })
+    assert !audit_atom_override_contrast(t, bad_acc_only).ok
+}

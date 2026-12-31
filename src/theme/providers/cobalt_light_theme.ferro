@@ -1,0 +1,33 @@
+// Ferro Theme — Cool Blue-Slate Light Theme Provider ("cobalt-light").
+namespace theme;
+
+@derive(Copy)
+pub struct CobaltLightTheme {
+    pub tag: u8,
+}
+
+pub fn CobaltLightTheme.new() -> CobaltLightTheme {
+    CobaltLightTheme { tag: 6u8 }
+}
+
+@noinline
+pub fn cobalt_light_theme_into(mut out: ThemeTokens) {
+    populate_theme_tokens_into(
+        mut out,
+        "cobalt-light",
+        "Cobalt Light",
+        false,
+        "f3f8ffffffffe6effcc9d8ef6e80a3080f2033435f4f61851647acffffff006e5e7f5e00b4234a",
+        "1f5fccb03e08ea580c1647ace0eaffffeadcdcf4f0fff3c7fce4eadbe5f7",
+        4u32,
+    )
+}
+
+impl ThemeProvider for CobaltLightTheme {
+    fn theme_id(self) -> str { "cobalt-light" }
+    fn tokens(self) -> ThemeTokens {
+        let out: ThemeTokens = default_theme_tokens()
+        cobalt_light_theme_into(mut out)
+        out
+    }
+}

@@ -1,0 +1,54 @@
+// Ferro Theme — Tier 3 Terminal & TUI ANSI Theme Tokens.
+namespace theme;
+
+@derive(Copy)
+pub struct TerminalThemeTokens {
+    pub bg: Rgb,
+    pub fg: Rgb,
+    pub cursor: Rgb,
+    pub selection_bg: Rgb,
+    pub ansi_red: Rgb,
+    pub ansi_green: Rgb,
+    pub ansi_yellow: Rgb,
+    pub ansi_blue: Rgb,
+    pub ansi_magenta: Rgb,
+    pub ansi_cyan: Rgb,
+    pub ansi_muted: Rgb,
+}
+
+pub fn default_terminal_tokens(
+    is_dark: bool,
+    bg_canvas: Rgb,
+    text_primary: Rgb,
+    text_muted: Rgb,
+    accent: Rgb,
+    accent_soft: Rgb,
+    danger: Rgb,
+    success: Rgb,
+    warning: Rgb,
+    info: Rgb,
+) -> TerminalThemeTokens {
+    let mag: Rgb = if is_dark {
+        Rgb { r: 192u8, g: 132u8, b: 252u8 }
+    } else {
+        Rgb { r: 126u8, g: 34u8, b: 206u8 }
+    }
+    let cyn: Rgb = if is_dark {
+        Rgb { r: 34u8, g: 211u8, b: 238u8 }
+    } else {
+        Rgb { r: 14u8, g: 116u8, b: 144u8 }
+    }
+    TerminalThemeTokens {
+        bg: bg_canvas,
+        fg: text_primary,
+        cursor: accent,
+        selection_bg: accent_soft,
+        ansi_red: danger,
+        ansi_green: success,
+        ansi_yellow: warning,
+        ansi_blue: info,
+        ansi_magenta: mag,
+        ansi_cyan: cyn,
+        ansi_muted: text_muted,
+    }
+}

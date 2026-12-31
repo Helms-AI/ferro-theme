@@ -1,0 +1,78 @@
+// Ferro Theme — Tier 3 Data Visualization Theme Tokens (8-Stop Categorical Palette + Chrome).
+namespace theme;
+
+@derive(Copy)
+pub struct ChartThemeTokens {
+    pub series_1: Rgb,
+    pub series_2: Rgb,
+    pub series_3: Rgb,
+    pub series_4: Rgb,
+    pub series_5: Rgb,
+    pub series_6: Rgb,
+    pub series_7: Rgb,
+    pub series_8: Rgb,
+    pub grid: Rgb,
+    pub axis: Rgb,
+    pub tick: Rgb,
+    pub tooltip_bg: Rgb,
+    pub tooltip_fg: Rgb,
+    pub tooltip_border: Rgb,
+    pub swatch_radius_px: u32,
+    pub line_width_px: u32,
+}
+
+pub fn chart_series_color(ct: ChartThemeTokens, idx: u64) -> Rgb {
+    let slot: u64 = idx % 8u64
+    if slot == 0u64 { return ct.series_1 }
+    if slot == 1u64 { return ct.series_2 }
+    if slot == 2u64 { return ct.series_3 }
+    if slot == 3u64 { return ct.series_4 }
+    if slot == 4u64 { return ct.series_5 }
+    if slot == 5u64 { return ct.series_6 }
+    if slot == 6u64 { return ct.series_7 }
+    ct.series_8
+}
+
+pub fn default_chart_tokens(
+    is_dark: bool,
+    accent: Rgb,
+    info: Rgb,
+    success: Rgb,
+    warning: Rgb,
+    danger: Rgb,
+    signal: Rgb,
+    border_subtle: Rgb,
+    border_strong: Rgb,
+    text_secondary: Rgb,
+    bg_elevated: Rgb,
+    text_primary: Rgb,
+) -> ChartThemeTokens {
+    let s7: Rgb = if is_dark {
+        Rgb { r: 167u8, g: 139u8, b: 250u8 }
+    } else {
+        Rgb { r: 109u8, g: 40u8, b: 217u8 }
+    }
+    let s8: Rgb = if is_dark {
+        Rgb { r: 45u8, g: 212u8, b: 191u8 }
+    } else {
+        Rgb { r: 15u8, g: 118u8, b: 110u8 }
+    }
+    ChartThemeTokens {
+        series_1: accent,
+        series_2: info,
+        series_3: success,
+        series_4: warning,
+        series_5: signal,
+        series_6: danger,
+        series_7: s7,
+        series_8: s8,
+        grid: border_subtle,
+        axis: border_strong,
+        tick: text_secondary,
+        tooltip_bg: bg_elevated,
+        tooltip_fg: text_primary,
+        tooltip_border: border_strong,
+        swatch_radius_px: 3u32,
+        line_width_px: 2u32,
+    }
+}

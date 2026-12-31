@@ -1,0 +1,26 @@
+// Ferro Theme — Comfortable Density Strategy (34px Controls).
+namespace theme;
+
+@derive(Copy)
+pub struct ComfortableDensity {
+    pub tag: u8,
+}
+
+pub fn ComfortableDensity.new() -> ComfortableDensity {
+    ComfortableDensity { tag: 2u8 }
+}
+
+impl DensityStrategy for ComfortableDensity {
+    fn density_id(self) -> str { "comfortable" }
+    fn density_tokens(self) -> DensityTokens {
+        DensityTokens {
+            mode: DensityMode.Comfortable,
+            control_height: 34u32,
+            pad_x: 12u32,
+            pad_y: 6u32,
+            gap: 8u32,
+            font_size: 14u32,
+            line_height_x100: 150u32,
+        }
+    }
+}

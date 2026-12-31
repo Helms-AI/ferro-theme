@@ -1,0 +1,110 @@
+// Ferro Theme — WCAG-Gated ThemePatch Composition & Structural Patch Providers.
+namespace theme;
+
+pub struct PatchedThemeProvider {
+    pub inner: ThemeTokens,
+}
+
+impl ThemeProvider for PatchedThemeProvider {
+    fn theme_id(self) -> str { self.inner.id }
+    fn tokens(self) -> ThemeTokens { self.inner }
+}
+
+pub struct FullThemePatch {
+    pub replacement: ThemeTokens,
+}
+
+impl ThemePatch for FullThemePatch {
+    fn patch_tokens(self, base: ThemeTokens) -> ThemeTokens {
+        if self.replacement.id.len() == 0u64 { return base }
+        self.replacement
+    }
+}
+
+@derive(Copy)
+pub struct AccentThemePatch {
+    pub accent: Rgb,
+    pub accent_fg: Rgb,
+    pub accent_soft: Rgb,
+    pub focus_ring: Rgb,
+}
+
+pub fn AccentThemePatch.new(accent: Rgb, accent_fg: Rgb) -> AccentThemePatch {
+    AccentThemePatch {
+        accent: accent,
+        accent_fg: accent_fg,
+        accent_soft: rgb_shade(accent, 78u32),
+        focus_ring: accent,
+    }
+}
+
+impl ThemePatch for AccentThemePatch {
+    fn patch_tokens(self, base: ThemeTokens) -> ThemeTokens {
+        let next: ThemeTokens = base
+        next.accent = self.accent
+        next.accent_fg = self.accent_fg
+        next.accent_soft = if next.is_dark { self.accent_soft } else { rgb_tint(self.accent, 86u32) }
+        next.focus_ring = self.focus_ring
+        let ch: ChartThemeTokens = next.charts
+        ch.series_1 = self.accent
+        next.charts = ch
+        let tm: TerminalThemeTokens = next.terminal
+        tm.cursor = self.accent
+        tm.selection_bg = next.accent_soft
+        next.terminal = tm
+        next
+    }
+}
+
+@derive(Copy)
+pub struct RadiusThemePatch {
+    pub radius_sm: u32,
+}
+
+pub fn RadiusThemePatch.new(radius_sm: u32) -> RadiusThemePatch {
+    RadiusThemePatch { radius_sm: radius_sm }
+}
+
+impl ThemePatch for RadiusThemePatch {
+    fn patch_tokens(self, base: ThemeTokens) -> ThemeTokens {
+        let next: ThemeTokens = base
+        let rad: RadiusScale = RadiusScale.from_sm(self.radius_sm)
+        next.radius_sm = rad.sm
+        next.radius_md = rad.md
+        next.radius_lg = rad.lg
+        next.radius_xl = rad.xl
+        let at: AtomThemeTokens = next.atoms
+        let bt: ButtonTheme = at.button
+        bt.radius_px = rad.sm
+        at.button = bt
+        let inp: InputTheme = at.input
+        inp.radius_px = rad.sm
+        at.input = inp
+        let bdg: BadgeTheme = at.badge
+        bdg.radius_px = rad.sm
+        at.badge = bdg
+        let pck: PickerTheme = at.picker
+        pck.radius_px = rad.sm
+        at.picker = pck
+        let prg: ProgressTheme = at.progress
+        prg.radius_px = rad.sm
+        at.progress = prg
+        let srf: SurfaceTheme = at.surface
+        srf.radius_px = rad.md
+        at.surface = srf
+        next.atoms = at
+        next
+    }
+}
+
+pub fn apply_theme_patch<T: ThemeProvider, P: ThemePatch>(
+    base_prov: T,
+    patch: P,
+) -> Result<ThemeTokens, ThemeTckReport> {
+    let patched: ThemeTokens = patch.patch_tokens(base_prov.tokens())
+    let rep: ThemeTckReport = run_theme_tck(PatchedThemeProvider { inner: patched })
+    if !rep.ok {
+        return Result<ThemeTokens, ThemeTckReport>.Err(rep)
+    }
+    Result<ThemeTokens, ThemeTckReport>.Ok(patched)
+}

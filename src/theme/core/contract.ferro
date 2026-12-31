@@ -1,0 +1,16 @@
+// Ferro Theme — Zero-Vtable @ferro/theme@2 Contract Traits.
+namespace theme;
+
+pub trait ThemeProvider {
+    fn theme_id(self) -> str
+    fn tokens(self) -> ThemeTokens
+}
+
+pub trait ThemePatch {
+    fn patch_tokens(self, base: ThemeTokens) -> ThemeTokens
+}
+
+pub trait DensityStrategy {
+    fn density_id(self) -> str
+    fn density_tokens(self) -> DensityTokens
+}

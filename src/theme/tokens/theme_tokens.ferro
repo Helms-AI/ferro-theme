@@ -1,0 +1,212 @@
+// Ferro Theme — Unified 3-Tier ThemeTokens Aggregate Root (@ferro/theme@2).
+// Preserves all flat Tier 1 & Tier 2 fields while embedding Tier 3 Atom, Chart & Terminal tokens.
+namespace theme;
+
+pub struct ThemeTokens {
+    pub id: str,
+    pub name: str,
+    pub is_dark: bool,
+    pub bg_canvas: Rgb,
+    pub bg_surface: Rgb,
+    pub bg_elevated: Rgb,
+    pub border_subtle: Rgb,
+    pub border_strong: Rgb,
+    pub text_primary: Rgb,
+    pub text_secondary: Rgb,
+    pub text_muted: Rgb,
+    pub accent: Rgb,
+    pub accent_fg: Rgb,
+    pub success: Rgb,
+    pub warning: Rgb,
+    pub danger: Rgb,
+    pub info: Rgb,
+    pub signal: Rgb,
+    pub signal_node: Rgb,
+    pub focus_ring: Rgb,
+    pub accent_soft: Rgb,
+    pub signal_soft: Rgb,
+    pub success_soft: Rgb,
+    pub warning_soft: Rgb,
+    pub danger_soft: Rgb,
+    pub info_soft: Rgb,
+    pub radius_sm: u32,
+    pub radius_md: u32,
+    pub radius_lg: u32,
+    pub radius_xl: u32,
+    pub space_xs: u32,
+    pub space_sm: u32,
+    pub space_md: u32,
+    pub space_lg: u32,
+    pub space_xl: u32,
+    pub font_display: str,
+    pub font_sans: str,
+    pub font_mono: str,
+    pub dur_fast_ms: u32,
+    pub dur_med_ms: u32,
+    pub dur_slow_ms: u32,
+    pub ease_curve: str,
+    pub border_w_px: u32,
+    pub focus_ring_w_px: u32,
+    pub opacity_disabled_x100: u32,
+    pub atoms: AtomThemeTokens,
+    pub charts: ChartThemeTokens,
+    pub terminal: TerminalThemeTokens,
+}
+
+pub fn default_theme_tokens() -> ThemeTokens {
+    let z: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    ThemeTokens {
+        id: "",
+        name: "",
+        is_dark: false,
+        bg_canvas: z,
+        bg_surface: z,
+        bg_elevated: z,
+        border_subtle: z,
+        border_strong: z,
+        text_primary: z,
+        text_secondary: z,
+        text_muted: z,
+        accent: z,
+        accent_fg: z,
+        success: z,
+        warning: z,
+        danger: z,
+        info: z,
+        signal: z,
+        signal_node: z,
+        focus_ring: z,
+        accent_soft: z,
+        signal_soft: z,
+        success_soft: z,
+        warning_soft: z,
+        danger_soft: z,
+        info_soft: z,
+        radius_sm: 4u32,
+        radius_md: 8u32,
+        radius_lg: 12u32,
+        radius_xl: 16u32,
+        space_xs: 4u32,
+        space_sm: 8u32,
+        space_md: 12u32,
+        space_lg: 16u32,
+        space_xl: 24u32,
+        font_display: "",
+        font_sans: "",
+        font_mono: "",
+        dur_fast_ms: 120u32,
+        dur_med_ms: 200u32,
+        dur_slow_ms: 400u32,
+        ease_curve: "cubic-bezier(0.2,0,0,1)",
+        border_w_px: 1u32,
+        focus_ring_w_px: 2u32,
+        opacity_disabled_x100: 52u32,
+        atoms: default_atom_tokens(false, 4u32),
+        charts: default_chart_tokens(false, z, z, z, z, z, z, z, z, z, z, z),
+        terminal: default_terminal_tokens(false, z, z, z, z, z, z, z, z, z),
+    }
+}
+
+priv fn th_tok_hex_nib(b: u8) -> u8 {
+    if b >= 97u8 { b - 87u8 } else { b - 48u8 }
+}
+
+@noinline
+priv fn th_tok_pal_rgb(pal: str, idx: u64) -> Rgb {
+    let p: u64 = idx * 6u64
+    Rgb {
+        r: (th_tok_hex_nib(pal.byte(p)) << 4u8) | th_tok_hex_nib(pal.byte(p + 1u64)),
+        g: (th_tok_hex_nib(pal.byte(p + 2u64)) << 4u8) | th_tok_hex_nib(pal.byte(p + 3u64)),
+        b: (th_tok_hex_nib(pal.byte(p + 4u64)) << 4u8) | th_tok_hex_nib(pal.byte(p + 5u64)),
+    }
+}
+
+@noinline
+pub fn populate_theme_tokens_into(
+    mut out: ThemeTokens,
+    id: str,
+    name: str,
+    is_dark: bool,
+    pal: str,
+    sem: str,
+    r_sm: u32,
+) {
+    let sp: SpacingScale = SpacingScale.standard()
+    let rad: RadiusScale = RadiusScale.from_sm(r_sm)
+    let mot: MotionScale = MotionScale.standard()
+    let op: OpacityScale = OpacityScale.standard()
+    let brd: BorderScale = if r_sm <= 2u32 { BorderScale.high_contrast() } else { BorderScale.standard() }
+
+    out.id = id
+    out.name = name
+    out.is_dark = is_dark
+    out.bg_canvas = th_tok_pal_rgb(pal, 0u64)
+    out.bg_surface = th_tok_pal_rgb(pal, 1u64)
+    out.bg_elevated = th_tok_pal_rgb(pal, 2u64)
+    out.border_subtle = th_tok_pal_rgb(pal, 3u64)
+    out.border_strong = th_tok_pal_rgb(pal, 4u64)
+    out.text_primary = th_tok_pal_rgb(pal, 5u64)
+    out.text_secondary = th_tok_pal_rgb(pal, 6u64)
+    out.text_muted = th_tok_pal_rgb(pal, 7u64)
+    out.accent = th_tok_pal_rgb(pal, 8u64)
+    out.accent_fg = th_tok_pal_rgb(pal, 9u64)
+    out.success = th_tok_pal_rgb(pal, 10u64)
+    out.warning = th_tok_pal_rgb(pal, 11u64)
+    out.danger = th_tok_pal_rgb(pal, 12u64)
+    out.info = th_tok_pal_rgb(sem, 0u64)
+    out.signal = th_tok_pal_rgb(sem, 1u64)
+    out.signal_node = th_tok_pal_rgb(sem, 2u64)
+    out.focus_ring = th_tok_pal_rgb(sem, 3u64)
+    out.accent_soft = th_tok_pal_rgb(sem, 4u64)
+    out.signal_soft = th_tok_pal_rgb(sem, 5u64)
+    out.success_soft = th_tok_pal_rgb(sem, 6u64)
+    out.warning_soft = th_tok_pal_rgb(sem, 7u64)
+    out.danger_soft = th_tok_pal_rgb(sem, 8u64)
+    out.info_soft = th_tok_pal_rgb(sem, 9u64)
+    out.radius_sm = rad.sm
+    out.radius_md = rad.md
+    out.radius_lg = rad.lg
+    out.radius_xl = rad.xl
+    out.space_xs = sp.xs
+    out.space_sm = sp.sm
+    out.space_md = sp.md
+    out.space_lg = sp.lg
+    out.space_xl = sp.xl
+    out.font_display = "\"Syne\", -apple-system, BlinkMacSystemFont, sans-serif"
+    out.font_sans = "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif"
+    out.font_mono = "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    out.dur_fast_ms = mot.dur_fast_ms
+    out.dur_med_ms = mot.dur_med_ms
+    out.dur_slow_ms = mot.dur_slow_ms
+    out.ease_curve = mot.ease_curve
+    out.border_w_px = brd.default_px
+    out.focus_ring_w_px = brd.focus_ring_px
+    out.opacity_disabled_x100 = op.disabled_x100
+    out.atoms = default_atom_tokens(is_dark, r_sm)
+    out.charts = default_chart_tokens(
+        is_dark,
+        out.accent,
+        out.info,
+        out.success,
+        out.warning,
+        out.danger,
+        out.signal,
+        out.border_subtle,
+        out.border_strong,
+        out.text_secondary,
+        out.bg_elevated,
+        out.text_primary,
+    )
+    out.terminal = default_terminal_tokens(
+        is_dark,
+        out.bg_canvas,
+        out.text_primary,
+        out.text_muted,
+        out.accent,
+        out.accent_soft,
+        out.danger,
+        out.success,
+        out.warning,
+        out.info,
+    )
+}

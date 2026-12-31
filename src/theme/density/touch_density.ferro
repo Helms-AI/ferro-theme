@@ -1,0 +1,26 @@
+// Ferro Theme — Touch Density Strategy (40px Controls).
+namespace theme;
+
+@derive(Copy)
+pub struct TouchDensity {
+    pub tag: u8,
+}
+
+pub fn TouchDensity.new() -> TouchDensity {
+    TouchDensity { tag: 3u8 }
+}
+
+impl DensityStrategy for TouchDensity {
+    fn density_id(self) -> str { "touch" }
+    fn density_tokens(self) -> DensityTokens {
+        DensityTokens {
+            mode: DensityMode.Touch,
+            control_height: 40u32,
+            pad_x: 16u32,
+            pad_y: 10u32,
+            gap: 12u32,
+            font_size: 15u32,
+            line_height_x100: 155u32,
+        }
+    }
+}

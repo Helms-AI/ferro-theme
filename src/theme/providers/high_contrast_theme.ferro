@@ -1,0 +1,33 @@
+// Ferro Theme — WCAG 2.1 AAA (>= 7.0:1) High Contrast Theme Provider ("high-contrast").
+namespace theme;
+
+@derive(Copy)
+pub struct HighContrastTheme {
+    pub tag: u8,
+}
+
+pub fn HighContrastTheme.new() -> HighContrastTheme {
+    HighContrastTheme { tag: 7u8 }
+}
+
+@noinline
+pub fn high_contrast_theme_into(mut out: ThemeTokens) {
+    populate_theme_tokens_into(
+        mut out,
+        "high-contrast",
+        "High Contrast",
+        true,
+        "0000000a0a0a161616767676ffffffffffffe5e5e5ccccccffd4000000004ade80fde047ff6b6b",
+        "7dd3fcfb923cfb923cffd4002e2600331800052e162e2500330a0a082f49",
+        2u32,
+    )
+}
+
+impl ThemeProvider for HighContrastTheme {
+    fn theme_id(self) -> str { "high-contrast" }
+    fn tokens(self) -> ThemeTokens {
+        let out: ThemeTokens = default_theme_tokens()
+        high_contrast_theme_into(mut out)
+        out
+    }
+}
