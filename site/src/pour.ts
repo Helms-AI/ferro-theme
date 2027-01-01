@@ -27,7 +27,7 @@ void main() {
   vec3 dark = lit * vec3(.94, .98, 1.08);
   vec3 pale = mix(vec3(.42, .46, .53), vec3(1.), smoothstep(.02, .62, pow(lit, .72)));
   vec3 base = mix(dark, pale, light);
-  vec2 drift = vec2(sin(uv.y * 31. + stir * 3.), cos(uv.x * 27. - stir * 2.4)) * .0035 * smoothstep(0., .4, stir);
+  vec2 drift = vec2(sin(uv.y * 50. + stir * 3.), cos(uv.x * 42. - stir * 2.4)) * .0024 * smoothstep(0., .4, stir);
   vec3 f = texture(flow, uv).rgb;
   float glow = texture(flow, uv + drift * step(.9, f.b)).r;
   glow = mix(f.r, glow, step(.5, texture(flow, uv + drift).b));
@@ -99,7 +99,7 @@ export function startPour(box: HTMLElement): Pour {
   const ask = (): void => { queued ||= requestAnimationFrame(draw); };
 
   const size = (): void => {
-    const scale = Math.min(devicePixelRatio, 2), wide = upright.matches ? 936 : 1664;
+    const scale = Math.min(devicePixelRatio, 2), wide = upright.matches ? 936 : 2048;
     canvas.width = Math.min(wide, Math.round(canvas.clientWidth * scale));
     canvas.height = Math.round(canvas.width * canvas.clientHeight / Math.max(1, canvas.clientWidth));
     ask();

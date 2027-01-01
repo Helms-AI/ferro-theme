@@ -6,7 +6,6 @@ import { startCopy } from './copy';
 import { loadEngine, readValues, THEMES, type ThemeId } from './engine';
 import { startField } from './field';
 import { startLamp } from './lamp';
-import { startMotion } from './motion';
 import { startOutput } from './output';
 import { startPour } from './pour';
 
@@ -14,7 +13,6 @@ const root = document.documentElement;
 const pick = <E extends Element>(selector: string): E => document.querySelector<E>(selector)!;
 const value = (name: string): string => getComputedStyle(root).getPropertyValue(name).trim();
 
-startMotion();
 startCopy();
 const pour = startPour(pick('.mould')), lamp = startLamp(pick('.plates')), field = startField(pick('#field')), output = startOutput(pick('#output'));
 const color = pick<HTMLInputElement>('#accent'), verdict = pick<HTMLElement>('#verdict'), checks = pick<HTMLElement>('#checks');
