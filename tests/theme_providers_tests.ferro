@@ -234,3 +234,13 @@ test "patching a high contrast theme cannot lower the variant to AA" {
     }
     assert rejected
 }
+
+test "patches cannot erase contrast on selected terminal text" {
+    let modified: ThemeTokens = FerroTheme.new().tokens()
+    modified.terminal.selection_bg = modified.terminal.fg
+    let rejected: bool = match apply_theme_patch(FerroTheme.new(), FullThemePatch { replacement: modified }) {
+        .Ok(_accepted) => false,
+        .Err(report) => !report.ok,
+    }
+    assert rejected
+}

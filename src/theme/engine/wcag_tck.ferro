@@ -33,18 +33,24 @@ priv fn th_tck_push_check(
     })
 }
 
-priv fn th_tck_run_threshold<T: ThemeProvider>(p: T, min_x100: u64) -> ThemeTckReport {
-    let pid: str = p.theme_id()
-    let t: ThemeTokens = p.tokens()
-    let rep: ThemeTckReport = ThemeTckReport {
+priv fn th_tck_pair(mut rep: ThemeTckReport, name: str, fg: Rgb, bg: Rgb, required: u64) {
+    let measured: u64 = wcag_contrast_x100(fg, bg)
+    th_tck_push_check(mut rep, name, measured >= required, measured, required)
+}
+
+priv fn th_tck_report(id: str) -> ThemeTckReport {
+    ThemeTckReport {
         contract_id: theme_contract_id(),
-        theme_id: pid,
+        theme_id: id,
         passed: 0u64,
         failed: 0u64,
         ok: false,
         checks: Vec.new(),
     }
+}
 
+priv fn th_tck_run_threshold(pid: str, t: ThemeTokens, required: u64) -> ThemeTckReport {
+    let rep: ThemeTckReport = th_tck_report(pid)
     let meta_ok: bool = pid.len() > 0u64
         && t.id == pid
         && t.name.len() > 0u64
@@ -53,70 +59,69 @@ priv fn th_tck_run_threshold<T: ThemeProvider>(p: T, min_x100: u64) -> ThemeTckR
         && t.font_mono.len() > 0u64
     th_tck_push_check(mut rep, "metadata_non_empty", meta_ok, if meta_ok { 1u64 } else { 0u64 }, 1u64)
 
-    let c_canvas: u64 = wcag_contrast_x100(t.text_primary, t.bg_canvas)
-    th_tck_push_check(mut rep, "text_primary_on_bg_canvas", c_canvas >= min_x100, c_canvas, min_x100)
-
-    let c_surface: u64 = wcag_contrast_x100(t.text_primary, t.bg_surface)
-    th_tck_push_check(mut rep, "text_primary_on_bg_surface", c_surface >= min_x100, c_surface, min_x100)
-
-    let c_sec: u64 = wcag_contrast_x100(t.text_secondary, t.bg_surface)
-    th_tck_push_check(mut rep, "text_secondary_on_bg_surface", c_sec >= min_x100, c_sec, min_x100)
-
-    let c_mut_elev: u64 = wcag_contrast_x100(t.text_muted, t.bg_elevated)
-    th_tck_push_check(mut rep, "text_muted_on_bg_elevated_aa", c_mut_elev >= min_x100, c_mut_elev, min_x100)
-
-    let c_acc: u64 = wcag_contrast_x100(t.accent_fg, t.accent)
-    th_tck_push_check(mut rep, "accent_fg_on_accent", c_acc >= min_x100, c_acc, min_x100)
-
-    let c_rsn: u64 = wcag_contrast_x100(t.reason, t.bg_surface)
-    th_tck_push_check(mut rep, "reason_on_bg_surface_aa", c_rsn >= min_x100, c_rsn, min_x100)
-
-    let c_term: u64 = wcag_contrast_x100(t.terminal.fg, t.terminal.bg)
-    th_tck_push_check(mut rep, "terminal_fg_on_terminal_bg", c_term >= min_x100, c_term, min_x100)
-
-    let c_tip: u64 = wcag_contrast_x100(t.charts.tooltip_fg, t.charts.tooltip_bg)
-    th_tck_push_check(mut rep, "chart_tooltip_fg_on_tooltip_bg", c_tip >= min_x100, c_tip, min_x100)
-
-    let c_auto_ro: u64 = wcag_contrast_x100(t.atoms.autonomy_badge.read_only_fg, t.atoms.autonomy_badge.read_only_bg)
-    th_tck_push_check(mut rep, "autonomy_read_only_fg_on_bg", c_auto_ro >= min_x100, c_auto_ro, min_x100)
-
-    let c_auto_ws: u64 = wcag_contrast_x100(t.atoms.autonomy_badge.workspace_fg, t.atoms.autonomy_badge.workspace_bg)
-    th_tck_push_check(mut rep, "autonomy_workspace_fg_on_bg", c_auto_ws >= min_x100, c_auto_ws, min_x100)
-
-    let c_auto_un: u64 = wcag_contrast_x100(t.atoms.autonomy_badge.unrestricted_fg, t.atoms.autonomy_badge.unrestricted_bg)
-    th_tck_push_check(mut rep, "autonomy_unrestricted_fg_on_bg", c_auto_un >= min_x100, c_auto_un, min_x100)
+    th_tck_pair(mut rep, "text_primary_on_bg_canvas", t.text_primary, t.bg_canvas, required)
+    th_tck_pair(mut rep, "text_primary_on_bg_surface", t.text_primary, t.bg_surface, required)
+    th_tck_pair(mut rep, "text_secondary_on_bg_surface", t.text_secondary, t.bg_surface, required)
+    th_tck_pair(mut rep, "text_muted_on_bg_elevated_aa", t.text_muted, t.bg_elevated, required)
+    th_tck_pair(mut rep, "accent_fg_on_accent", t.accent_fg, t.accent, required)
+    th_tck_pair(mut rep, "reason_on_bg_surface_aa", t.reason, t.bg_surface, required)
+    th_tck_pair(mut rep, "terminal_fg_on_terminal_bg", t.terminal.fg, t.terminal.bg, required)
+    th_tck_pair(mut rep, "chart_tooltip_fg_on_tooltip_bg", t.charts.tooltip_fg, t.charts.tooltip_bg, required)
+    let badge: AutonomyBadgeTheme = t.atoms.autonomy_badge
+    th_tck_pair(mut rep, "autonomy_read_only_fg_on_bg", badge.read_only_fg, badge.read_only_bg, required)
+    th_tck_pair(mut rep, "autonomy_workspace_fg_on_bg", badge.workspace_fg, badge.workspace_bg, required)
+    th_tck_pair(mut rep, "autonomy_unrestricted_fg_on_bg", badge.unrestricted_fg, badge.unrestricted_bg, required)
 
     rep.ok = rep.failed == 0u64
     rep
 }
 
 pub fn run_theme_tck<T: ThemeProvider>(p: T) -> ThemeTckReport {
-    th_tck_run_threshold(p, 450u64)
+    th_tck_run_threshold(p.theme_id(), p.tokens(), 450u64)
 }
 
 pub fn run_theme_tck_aaa<T: ThemeProvider>(p: T) -> ThemeTckReport {
-    th_tck_run_threshold(p, 700u64)
+    th_tck_run_threshold(p.theme_id(), p.tokens(), 700u64)
+}
+
+priv fn th_tck_required(mode: ThemeMode, id: str) -> u64 {
+    if mode == ThemeMode.HighContrast || (mode == ThemeMode.System && id == "high-contrast") {
+        return 700u64
+    }
+    450u64
+}
+
+/// Keep the original 12 provider checks and audit roles that portable themes
+/// may set independently, even when the corresponding base pair is readable.
+pub fn run_theme_variant_tck<T: ThemeProvider>(p: T, mode: ThemeMode) -> ThemeTckReport {
+    let t: ThemeTokens = p.tokens()
+    let required: u64 = th_tck_required(mode, t.id)
+    let rep: ThemeTckReport = th_tck_run_threshold(p.theme_id(), t, required)
+    th_tck_pair(mut rep, "text_primary_on_bg_elevated", t.text_primary, t.bg_elevated, required)
+    th_tck_pair(mut rep, "text_muted_on_bg_surface", t.text_muted, t.bg_surface, required)
+    th_tck_pair(mut rep, "terminal_ansi_muted_on_terminal_bg", t.terminal.ansi_muted, t.terminal.bg, required)
+    th_tck_pair(mut rep, "terminal_fg_on_terminal_selection_bg", t.terminal.fg, t.terminal.selection_bg, required)
+    th_tck_pair(mut rep, "chart_tick_on_bg_surface", t.charts.tick, t.bg_surface, required)
+    rep.ok = rep.failed == 0u64
+    rep
 }
 
 pub fn audit_atom_override_contrast(t: ThemeTokens, ov: AtomThemeOverride) -> ThemeTckReport {
-    let rep: ThemeTckReport = ThemeTckReport {
-        contract_id: theme_contract_id(),
-        theme_id: t.id,
-        passed: 0u64,
-        failed: 0u64,
-        ok: false,
-        checks: Vec.new(),
-    }
+    audit_atom_override_for_mode(t, ov, ThemeMode.System)
+}
+
+/// Pass the effective snapshot mode so a qualified theme ID can use AAA.
+pub fn audit_atom_override_for_mode(t: ThemeTokens, ov: AtomThemeOverride, mode: ThemeMode) -> ThemeTckReport {
+    let required: u64 = th_tck_required(mode, t.id)
+    let rep: ThemeTckReport = th_tck_report(t.id)
 
     let fg: Rgb = resolve_atom_fg(t, ov, t.text_primary)
     let bg: Rgb = resolve_atom_bg(t, ov, t.bg_surface)
-    let c_surf: u64 = wcag_contrast_x100(fg, bg)
-    th_tck_push_check(mut rep, "atom_override_fg_on_bg_aa", c_surf >= 450u64, c_surf, 450u64)
+    th_tck_pair(mut rep, "atom_override_fg_on_bg_aa", fg, bg, required)
 
     if ov.has_accent {
         let acc_fg: Rgb = if ov.has_fg { ov.fg } else { t.accent_fg }
-        let c_acc: u64 = wcag_contrast_x100(acc_fg, ov.accent)
-        th_tck_push_check(mut rep, "atom_override_accent_fg_on_accent_aa", c_acc >= 450u64, c_acc, 450u64)
+        th_tck_pair(mut rep, "atom_override_accent_fg_on_accent_aa", acc_fg, ov.accent, required)
     }
 
     rep.ok = rep.failed == 0u64

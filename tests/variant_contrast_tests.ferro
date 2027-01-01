@@ -1,0 +1,84 @@
+namespace theme.tests;
+
+priv fn th_check_portable_contrast(values: str, check: str) -> bool {
+    let raw: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"name\":\"Ink\",\"version\":\"1.0.0\",\"variants\":[{\"mode\":\"dark\",\"base\":\"ferro\",\"tokens\":{"
+    raw.push(values)
+    raw.push("}}]}")
+    match validate_theme_package_json(raw) {
+        .Err(reason) => reason.contains(check) && validated_theme_preview_json(raw) == "",
+        .Ok(_p) => false,
+    }
+}
+
+test "portable themes reject invisible labels even when tooltip and terminal defaults pass" {
+    assert th_check_portable_contrast(
+        "\"bg_elevated\":\"#f1f5f9\",\"text_muted\":\"#131720\",\"chart_tooltip_fg\":\"#131720\"",
+        "text_primary_on_bg_elevated",
+    )
+    assert th_check_portable_contrast("\"bg_surface\":\"#30343c\"", "text_muted_on_bg_surface")
+    assert th_check_portable_contrast("\"terminal_ansi_muted\":\"#0b0d12\"", "terminal_ansi_muted_on_terminal_bg")
+    assert th_check_portable_contrast("\"terminal_selection_bg\":\"#f1f5f9\"", "terminal_fg_on_terminal_selection_bg")
+    assert th_check_portable_contrast("\"chart_tick\":\"#131720\"", "chart_tick_on_bg_surface")
+}
+
+test "a directly supplied snapshot cannot restore an inaccessible chart label" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    t.charts.tick = t.bg_surface
+    let s: ThemeSnapshot = prepare_theme_snapshot(ThemePreferences.default(), ThemeEnvironment.default(), t, 1u64)
+    assert s.fallback == ThemeFallback.ContrastFailed && wcag_meets_aa(s.tokens.charts.tick, s.tokens.bg_surface)
+}
+
+test "high contrast atom overrides require AAA for foreground and accent" {
+    let t: ThemeTokens = HighContrastTheme.new().tokens()
+    let black: Rgb = Rgb.new(0u8, 0u8, 0u8)
+    let gray: Rgb = Rgb.new(119u8, 119u8, 119u8)
+    let label: AtomThemeOverride = AtomThemeOverride.none().with_bg(black).with_fg(gray)
+    assert wcag_meets_aa(gray, black) && !wcag_meets_aaa(gray, black)
+    assert audit_atom_override_contrast(FerroTheme.new().tokens(), label).ok
+    let contrast: ThemeTckReport = audit_atom_override_contrast(t, label)
+    assert !contrast.ok && contrast.checks[0u64].required_x100 == 700u64
+    let accent: ThemeTckReport = audit_atom_override_contrast(t, AtomThemeOverride.none().with_accent(gray))
+    assert !accent.ok && accent.checks[1u64].required_x100 == 700u64
+    assert audit_atom_override_contrast(t, AtomThemeOverride.none()).ok
+}
+
+test "each built-in theme passes the extended audit at its own contrast level" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let prefs: ThemePreferences = ThemePreferences.default()
+        prefs.theme = t.id
+        let env: ThemeEnvironment = ThemeEnvironment.default()
+        env.is_dark = t.is_dark
+        let mode: ThemeMode = effective_theme_mode(prefs, env)
+        let report: ThemeTckReport = run_theme_variant_tck(PatchedThemeProvider { inner: t }, mode)
+        assert report.ok && report.passed == 17u64 && report.failed == 0u64
+        let threshold: u64 = if t.id == "high-contrast" { 700u64 } else { 450u64 }
+        let index: u64 = 1u64
+        while index < report.checks.len() {
+            assert report.checks[index].required_x100 == threshold
+            index = index + 1u64
+        }
+        i = i + 1u64
+    }
+}
+
+test "qualified variants and atom overrides follow the effective accessibility mode" {
+    let t: ThemeTokens = HighContrastTheme.new().tokens()
+    t.id = "artist.ink"
+    let gray: Rgb = Rgb.new(136u8, 136u8, 136u8)
+    let ov: AtomThemeOverride = AtomThemeOverride.none().with_fg(gray)
+    assert audit_atom_override_for_mode(t, ov, ThemeMode.Dark).ok
+    assert !audit_atom_override_for_mode(t, ov, ThemeMode.HighContrast).ok
+    t.charts.tick = gray
+    let provider: PatchedThemeProvider = PatchedThemeProvider { inner: t }
+    assert run_theme_variant_tck(provider, ThemeMode.Dark).ok
+    assert !run_theme_variant_tck(provider, ThemeMode.HighContrast).ok
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = t.id
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.high_contrast = true
+    let s: ThemeSnapshot = prepare_theme_snapshot(prefs, env, t, 2u64)
+    assert s.fallback == ThemeFallback.ContrastFailed && s.tokens.id == "high-contrast"
+}

@@ -59,3 +59,39 @@ pub fn validated_theme_preview_json(source: str) -> str {
         .Err(_reason) => "",
     }
 }
+
+/// Resolve a shared preference record and its optional installed file in one
+/// host call. A failed read or mismatched file must not replace a good snapshot.
+@noinline
+pub fn resolve_theme_snapshot_json(
+    preferences: str,
+    source: str,
+    is_dark: bool,
+    high_contrast: bool,
+    reduced_motion: bool,
+    content_revision: u64,
+) -> str {
+    let prefs: ThemePreferences = match parse_theme_preferences_json(preferences) {
+        .Ok(p) => p,
+        .Err(_reason) => return "",
+    }
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.is_dark = is_dark
+    env.high_contrast = high_contrast
+    env.reduced_motion = reduced_motion
+    if is_official_theme_id(prefs.theme) {
+        if source.len() != 0u64 { return "" }
+        return emit_theme_snapshot_json(resolve_theme_snapshot(prefs, env))
+    }
+    let package: ThemePackage = match validate_theme_package_json(source) {
+        .Ok(p) => p,
+        .Err(_reason) => return "",
+    }
+    // A parsed custom preference has exactly one dot between two valid slugs.
+    let id: str = prefs.theme
+    let i: u64 = 0u64
+    while i < id.len() && id.byte(i) != 46u8 { i = i + 1u64 }
+    let snapshot: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, id[0u64..i], package, content_revision)
+    if snapshot.fallback == ThemeFallback.UnknownTheme { return "" }
+    emit_theme_snapshot_json(snapshot)
+}

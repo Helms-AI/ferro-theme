@@ -3,6 +3,15 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [0.5.0] — 2027-01-01
+
+### Added
+- Resolve built-ins and installed packages in one WebAssembly call with `resolve_theme_snapshot_json`. Hosts receive all 67 tokens, system accessibility adjustments and separate content and preference revisions.
+
+### Fixed
+- Honor explicit chart series and tick colors in ANSI chart tones.
+- Check additional text, chart and terminal contrast pairs on package import and snapshot preparation. Apply AAA to high-contrast atom overrides.
+
 ## [0.4.0] — 2027-01-01
 
 ### Added
