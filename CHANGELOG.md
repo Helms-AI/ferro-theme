@@ -3,6 +3,16 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [0.4.0] — 2027-01-01
+
+### Added
+- Portable, data-only theme packages (`@ferro/theme-schema@1`) and a generated JSON Schema covering 67 fields. Validate all variants, preserve aliases on export and derive component values from the selected base.
+- Typed appearance preferences, shared preference JSON, session and app overrides, system appearance, reduced motion, density and host safe areas. Resolved snapshots carry independent preference and content revisions.
+- Native snapshot and catalog preview JSON emitters. Keep the runtime contract at `@ferro/theme@2` with zero host capabilities.
+
+### Fixed
+- Reject patches that would lower the built-in high-contrast theme to AA. Check every high-contrast package variant against the AAA threshold.
+
 ## [0.3.1] — 2026-12-31
 
 ### Added

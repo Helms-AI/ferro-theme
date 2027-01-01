@@ -1,0 +1,96 @@
+// The persisted record contains user choices only. Hosts supply accessibility and layout.
+namespace theme;
+
+priv fn th_preference_id(id: str) -> bool {
+    if is_official_theme_id(id) { return true }
+    if id.len() < 3u64 || id.len() > 129u64 { return false }
+    let author: str = ""
+    let slug: str = ""
+    let dot: bool = false
+    let i: u64 = 0u64
+    while i < id.len() {
+        let ch: u8 = id.byte(i)
+        if ch == 46u8 {
+            if dot { return false }
+            dot = true
+        } else if dot { slug.push_byte(ch) }
+        else { author.push_byte(ch) }
+        i = i + 1u64
+    }
+    dot && valid_theme_slug(author) && valid_theme_slug(slug)
+}
+
+// Check before multiplication so even a one-digit overflow can never wrap to revision zero.
+priv fn th_preference_revision(raw: str) -> Option<u64> {
+    if raw.len() == 0u64 || raw.len() > 20u64 { return Option<u64>.None }
+    let revision: u64 = 0u64
+    let i: u64 = 0u64
+    while i < raw.len() {
+        let ch: u8 = raw.byte(i)
+        if ch < 48u8 || ch > 57u8 { return Option<u64>.None }
+        let digit: u64 = (ch - 48u8).to_u64()
+        if revision > (18446744073709551615u64 - digit) / 10u64 { return Option<u64>.None }
+        revision = revision * 10u64 + digit
+        i = i + 1u64
+    }
+    Option<u64>.Some(revision)
+}
+
+@noinline
+pub fn parse_theme_preferences_json(src: str) -> Result<ThemePreferences, str> {
+    let tape: Vec<ThemeJsonToken> = match scan_theme_json(src) {
+        .Ok(t) => t,
+        .Err(reason) => return Result<ThemePreferences, str>.Err(reason),
+    }
+    if !th_pack_shape(tape, 0u64, 6u64) {
+        return Result<ThemePreferences, str>.Err("Expected exactly six appearance fields")
+    }
+    let schema: u64 = th_pack_member(tape, 0u64, "schema_version")
+    if schema >= tape.len() || tape[schema].kind != ThemeJsonKind.Number || tape[schema].value != "1" {
+        return Result<ThemePreferences, str>.Err("Unsupported appearance schema")
+    }
+    let id: str = th_pack_string(tape, 0u64, "theme")
+    if !th_preference_id(id) {
+        return Result<ThemePreferences, str>.Err("Expected a built-in theme or author.slug")
+    }
+    let mode: ThemeMode = match parse_theme_mode(th_pack_string(tape, 0u64, "mode")) {
+        .Some(m) => m,
+        .None => return Result<ThemePreferences, str>.Err("Invalid appearance mode"),
+    }
+    let density: DensityMode = match parse_density_mode(th_pack_string(tape, 0u64, "density")) {
+        .Some(d) => d,
+        .None => return Result<ThemePreferences, str>.Err("Invalid appearance density"),
+    }
+    let motion: MotionPreference = match parse_motion_preference(th_pack_string(tape, 0u64, "motion")) {
+        .Some(m) => m,
+        .None => return Result<ThemePreferences, str>.Err("Invalid motion preference"),
+    }
+    let pos: u64 = th_pack_member(tape, 0u64, "revision")
+    if pos >= tape.len() || tape[pos].kind != ThemeJsonKind.Number {
+        return Result<ThemePreferences, str>.Err("Expected a numeric appearance revision")
+    }
+    let revision: u64 = match th_preference_revision(tape[pos].value) {
+        .Some(r) => r,
+        .None => return Result<ThemePreferences, str>.Err("Expected an unsigned 64-bit appearance revision"),
+    }
+    Result<ThemePreferences, str>.Ok(ThemePreferences {
+        theme: id, mode: mode, density: density, motion: motion, revision: revision,
+    })
+}
+
+/// An empty result signals an invalid theme ID. Keep the previous record in that case.
+pub fn emit_theme_preferences_json(prefs: ThemePreferences) -> str {
+    if !th_preference_id(prefs.theme) { return "" }
+    let out: str = "{\"schema_version\":1,\"theme\":\""
+    out.push(prefs.theme)
+    out.push("\",\"mode\":\"")
+    out.push(theme_mode_name(prefs.mode))
+    out.push("\",\"density\":\"")
+    out.push(density_mode_name(prefs.density))
+    out.push("\",\"motion\":\"")
+    out.push(motion_preference_name(prefs.motion))
+    out.push("\",\"revision\":")
+    out.push_u64(prefs.revision)
+    out.push("}")
+    out
+}

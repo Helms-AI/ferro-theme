@@ -1,0 +1,139 @@
+namespace theme.tests;
+
+priv fn th_value_rejected(key: str, value: str) -> bool {
+    let values: Vec<ThemeValue> = Vec.new()
+    values.push(ThemeValue { key: key, value: value })
+    match apply_theme_values(FerroTheme.new().tokens(), values) {
+        .Err(msg) => msg.len() > 0u64,
+        .Ok(_tokens) => false,
+    }
+}
+
+test "th_editor_schema_lists_unique_fields_and_matches_value_types" {
+    let fields: Vec<ThemeField> = theme_fields()
+    assert fields.len() == 67u64
+    let i: u64 = 0u64
+    while i < fields.len() {
+        let field: ThemeField = fields[i]
+        assert field.key.len() > 0u64
+        assert field.kind == theme_field_type(field.key)
+        assert field.kind == "color" || field.kind == "integer" || field.kind == "font"
+        let j: u64 = 0u64
+        while j < i {
+            assert fields[j].key != field.key
+            j = j + 1u64
+        }
+        if field.key == "radius_sm" { assert field.min == 0u32 && field.max == 24u32 }
+        if field.key == "dur_slow_ms" { assert field.max == 5000u32 }
+        if field.key == "font_display" { assert field.min == 1u32 && field.max == 64u32 }
+        i = i + 1u64
+    }
+    assert theme_field_type("text_muted") == "color"
+    assert theme_field_type("dur_med_ms") == "integer"
+    assert theme_field_type("font_mono") == "font"
+    assert theme_field_type("accent_typo") == ""
+}
+
+test "th_values_rederive_tokens_then_apply_explicit_components_regardless_of_order" {
+    let values: Vec<ThemeValue> = Vec.new()
+    values.push(ThemeValue { key: "chart_series_1", value: "#0099cc" })
+    values.push(ThemeValue { key: "terminal_cursor", value: "#00aa77" })
+    values.push(ThemeValue { key: "atom_button_radius_px", value: "0" })
+    values.push(ThemeValue { key: "radius_sm", value: "24" })
+    values.push(ThemeValue { key: "space_xl", value: "128" })
+    values.push(ThemeValue { key: "dur_med_ms", value: "5000" })
+    values.push(ThemeValue { key: "dur_fast_ms", value: "0" })
+    values.push(ThemeValue { key: "font_mono", value: "IBM Plex Mono" })
+    values.push(ThemeValue { key: "accent", value: "#aB12fF" })
+    values.push(ThemeValue { key: "accent_soft", value: "#556677" })
+    values.push(ThemeValue { key: "bg_rail", value: "#101112" })
+    values.push(ThemeValue { key: "text_primary", value: "#eeeefe" })
+    values.push(ThemeValue { key: "danger", value: "#f05544" })
+    values.push(ThemeValue { key: "info", value: "#08cdef" })
+    let ok: bool = match apply_theme_values(PaperTheme.new().tokens(), values) {
+        .Ok(t) => {
+            assert t.id == "paper" && !t.is_dark
+            assert t.radius_sm == 24u32 && t.radius_md == 48u32 && t.radius_xl == 96u32
+            assert t.atoms.input.radius_px == 24u32 && t.atoms.button.radius_px == 0u32
+            assert t.space_xl == 128u32 && t.dur_med_ms == 5000u32 && t.dur_fast_ms == 0u32
+            assert t.font_mono == "IBM Plex Mono"
+            assert rgb_to_hex(t.accent) == "#ab12ff"
+            assert rgb_eq(t.atoms.splitter.active_accent, t.accent)
+            assert rgb_eq(t.atoms.edge_tab.surface, t.bg_rail)
+            assert rgb_eq(t.atoms.autonomy_badge.unrestricted_fg, t.danger)
+            assert rgb_to_hex(t.charts.series_1) == "#0099cc"
+            assert rgb_eq(t.charts.series_2, t.info)
+            assert rgb_eq(t.charts.tooltip_fg, t.text_primary)
+            assert rgb_to_hex(t.terminal.cursor) == "#00aa77"
+            assert rgb_eq(t.terminal.selection_bg, t.accent_soft)
+            assert rgb_eq(t.terminal.minimized_bar_bg, t.bg_rail)
+            assert rgb_eq(t.terminal.ansi_red, t.danger)
+            assert rgb_eq(t.terminal.fg, t.text_primary)
+            true
+        },
+        .Err(_msg) => false,
+    }
+    assert ok
+}
+
+test "th_values_reject_unknown_duplicates_invalid_limits_and_injected_css" {
+    assert th_value_rejected("unknown", "#ffffff")
+    assert th_value_rejected("accent", "")
+    assert th_value_rejected("accent", "abcdef")
+    assert th_value_rejected("accent", "#gg0000")
+    assert th_value_rejected("accent", "#000000ff")
+    assert th_value_rejected("chart_series_9", "#000000")
+    assert th_value_rejected("terminal_fg", "#00f")
+    assert th_value_rejected("atom_badge_radius_px", "25")
+    assert th_value_rejected("radius_sm", "-1")
+    assert th_value_rejected("radius_sm", "25")
+    assert th_value_rejected("space_xs", "129")
+    assert th_value_rejected("space_sm", "2.0")
+    assert th_value_rejected("space_md", "99999999999999999999999999")
+    assert th_value_rejected("dur_fast_ms", "5001")
+    assert th_value_rejected("dur_slow_ms", "1ms")
+    assert th_value_rejected("font_mono", "")
+    assert th_value_rejected("font_sans", "   ")
+    assert th_value_rejected("font_display", "a; color:red")
+    assert th_value_rejected("font_sans", "url(example)")
+    assert th_value_rejected("font_mono", "a\nbody")
+    assert th_value_rejected("font_display", "</style>")
+    assert th_value_rejected("font_sans", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    let values: Vec<ThemeValue> = Vec.new()
+    values.push(ThemeValue { key: "accent", value: "#000000" })
+    values.push(ThemeValue { key: "accent", value: "#ffffff" })
+    let rejected: bool = match apply_theme_values(PaperTheme.new().tokens(), values) {
+        .Err(msg) => msg.contains("accent"),
+        .Ok(_tokens) => false,
+    }
+    assert rejected
+}
+
+test "th_sparse_updates_preserve_unrelated_component_customizations" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let mark: Rgb = Rgb.new(99u8, 111u8, 123u8)
+    let charts: ChartThemeTokens = t.charts
+    charts.series_7 = mark
+    charts.grid = mark
+    charts.line_width_px = 8u32
+    t.charts = charts
+    let terminal: TerminalThemeTokens = t.terminal
+    terminal.ansi_blue = mark
+    t.terminal = terminal
+    let atoms: AtomThemeTokens = t.atoms
+    let button: ButtonTheme = atoms.button
+    button.radius_px = 10u32
+    button.pad_x_px = 20u32
+    atoms.button = button
+    t.atoms = atoms
+    let values: Vec<ThemeValue> = Vec.new()
+    values.push(ThemeValue { key: "accent", value: "#dd88ee" })
+    let ok: bool = match apply_theme_values(t, values) {
+        .Ok(updated) => rgb_eq(updated.charts.series_7, mark) && rgb_eq(updated.charts.grid, mark)
+            && rgb_eq(updated.terminal.ansi_blue, mark) && updated.charts.line_width_px == 8u32
+            && updated.atoms.button.radius_px == 10u32 && updated.atoms.button.pad_x_px == 20u32
+            && rgb_eq(updated.terminal.cursor, updated.accent),
+        .Err(_msg) => false,
+    }
+    assert ok
+}

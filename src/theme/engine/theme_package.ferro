@@ -1,0 +1,322 @@
+// Portable data shared by editors, reviewers and offline hosts.
+// Keep authored aliases for export alongside each validated rendering snapshot.
+namespace theme;
+
+pub struct ThemePackageVariant {
+    pub mode: ThemeMode,
+    pub base: str,
+    pub assignments: Vec<ThemeValue>,
+    pub tokens: ThemeTokens,
+}
+
+pub struct ThemePackage {
+    pub id: str,
+    pub name: str,
+    pub version: str,
+    pub variants: Vec<ThemePackageVariant>,
+}
+
+pub fn theme_schema_contract_id() -> str { "@ferro/theme-schema@1" }
+
+pub fn valid_theme_slug(id: str) -> bool {
+    if id.len() == 0u64 || id.len() > 64u64 { return false }
+    let i: u64 = 0u64
+    let dash: bool = true
+    while i < id.len() {
+        let c: u8 = id.byte(i)
+        if c == 45u8 {
+            if dash { return false }
+            dash = true
+        } else {
+            if !(c >= 97u8 && c <= 122u8) && !(c >= 48u8 && c <= 57u8) { return false }
+            dash = false
+        }
+        i = i + 1u64
+    }
+    !dash
+}
+
+priv fn th_pack_version(s: str) -> bool {
+    let i: u64 = 0u64
+    let part: u64 = 0u64
+    let start: u64 = 0u64
+    while i < s.len() {
+        let ch: u8 = s.byte(i)
+        if ch == 46u8 {
+            if start == i || part >= 2u64 { return false }
+            part = part + 1u64
+            start = i + 1u64
+        } else {
+            if ch < 48u8 || ch > 57u8 { return false }
+            if i > start && s.byte(start) == 48u8 { return false }
+        }
+        i = i + 1u64
+    }
+    part == 2u64 && i > start
+}
+
+priv fn th_pack_name(s: str) -> bool {
+    if s.len() == 0u64 || s.len() > 320u64 || s.trim() != s { return false }
+    let i: u64 = 0u64
+    let length: u64 = 0u64
+    while i < s.len() {
+        let c: u8 = s.byte(i)
+        if c < 32u8 || c == 127u8 || c == 60u8 || c == 62u8 { return false }
+        // scan_theme_json already validated UTF-8. Count only leading bytes.
+        if c < 128u8 || c >= 192u8 { length = length + 1u64 }
+        i = i + 1u64
+    }
+    length <= 80u64
+}
+
+// The scanner already checked nesting, duplicate keys and object boundaries.
+// Missing keys return the out-of-range sentinel, never a fallback preset.
+priv fn th_pack_member(tape: Vec<ThemeJsonToken>, obj: u64, key: str) -> u64 {
+    let pos: u64 = obj + 1u64
+    while pos < tape[obj].end {
+        if tape[pos].value == key { return pos + 1u64 }
+        pos = tape[pos + 1u64].end
+    }
+    tape.len()
+}
+
+priv fn th_pack_string(tape: Vec<ThemeJsonToken>, obj: u64, key: str) -> str {
+    let pos: u64 = th_pack_member(tape, obj, key)
+    if pos >= tape.len() || tape[pos].kind != ThemeJsonKind.String { return "" }
+    tape[pos].value
+}
+
+priv fn th_pack_shape(tape: Vec<ThemeJsonToken>, obj: u64, expected: u64) -> bool {
+    if tape[obj].kind != ThemeJsonKind.Object { return false }
+    let pos: u64 = obj + 1u64
+    let count: u64 = 0u64
+    while pos < tape[obj].end {
+        count = count + 1u64
+        pos = tape[pos + 1u64].end
+    }
+    count == expected
+}
+
+priv fn th_pack_is_alias(s: str) -> bool {
+    s.len() > 2u64 && s.byte(0u64) == 123u8 && s.byte(s.len() - 1u64) == 125u8
+}
+
+// Each reference has one outgoing edge. After N steps in N fields a
+// non-terminal path must repeat a field. No recursion or cross-mode reads.
+@noinline
+priv fn th_pack_resolve(values: Vec<ThemeValue>) -> Result<Vec<ThemeValue>, str> {
+    let resolved: Vec<ThemeValue> = Vec.new()
+    let i: u64 = 0u64
+    while i < values.len() {
+        let key: str = values[i].key
+        let v: str = values[i].value
+        let depth: u64 = 0u64
+        while th_pack_is_alias(v) {
+            depth = depth + 1u64
+            if depth >= values.len() { return Result<Vec<ThemeValue>,str>.Err("Unresolved or cyclic reference in ${key}") }
+            let target: str = v[1u64..v.len() - 1u64]
+            let j: u64 = 0u64
+            while j < values.len() && values[j].key != target { j = j + 1u64 }
+            if j == values.len() {
+                return Result<Vec<ThemeValue>,str>.Err("Missing or incompatible reference in ${key}")
+            }
+            v = values[j].value
+        }
+        resolved.push(ThemeValue { key: key, value: v })
+        i = i + 1u64
+    }
+    Result<Vec<ThemeValue>,str>.Ok(resolved)
+}
+
+@noinline
+priv fn th_pack_values(tape: Vec<ThemeJsonToken>, obj: u64) -> Result<Vec<ThemeValue>,str> {
+    if obj >= tape.len() || tape[obj].kind != ThemeJsonKind.Object {
+        return Result<Vec<ThemeValue>,str>.Err("Expected a tokens object")
+    }
+    let pos: u64 = obj + 1u64
+    let values: Vec<ThemeValue> = Vec.new()
+    while pos < tape[obj].end {
+        let key: str = tape[pos].value
+        let field: str = theme_field_type(key)
+        if field.len() == 0u64 { return Result<Vec<ThemeValue>,str>.Err("Unknown token ${key}") }
+        let raw: ThemeJsonToken = tape[pos + 1u64]
+        let number: bool = field == "integer" && !th_pack_is_alias(raw.value)
+        let expected: ThemeJsonKind = if number { ThemeJsonKind.Number } else { ThemeJsonKind.String }
+        if raw.kind != expected || raw.value.len() > 128u64 {
+            return Result<Vec<ThemeValue>,str>.Err("Wrong type or length for ${key}")
+        }
+        if th_pack_is_alias(raw.value) {
+            let target: str = raw.value[1u64..raw.value.len() - 1u64]
+            if theme_field_type(target) != field {
+                return Result<Vec<ThemeValue>,str>.Err("Missing or incompatible reference in ${key}")
+            }
+        }
+        values.push(ThemeValue { key: key, value: raw.value })
+        pos = raw.end
+    }
+    Result<Vec<ThemeValue>,str>.Ok(values)
+}
+
+@noinline
+priv fn th_pack_variant(tape: Vec<ThemeJsonToken>, pos: u64, id: str, name: str) -> Result<ThemePackageVariant,str> {
+    if !th_pack_shape(tape, pos, 3u64) { return Result<ThemePackageVariant,str>.Err("Expected only mode, base and tokens") }
+    let mode_id: str = th_pack_string(tape, pos, "mode")
+    let mode: ThemeMode = match parse_theme_mode(mode_id) {
+        .Some(m) => m,
+        .None => return Result<ThemePackageVariant,str>.Err("Unknown variant mode"),
+    }
+    let base: str = th_pack_string(tape, pos, "base")
+    if mode == ThemeMode.System || !is_official_theme_id(base) {
+        return Result<ThemePackageVariant,str>.Err("A concrete mode and built-in base are required")
+    }
+    let t: ThemeTokens = resolve_theme_by_id(base)
+    if (mode == ThemeMode.HighContrast) != (base == "high-contrast") || t.is_dark == (mode == ThemeMode.Light) {
+        return Result<ThemePackageVariant,str>.Err("Variant mode and base disagree")
+    }
+    let values: Vec<ThemeValue> = match th_pack_values(tape, th_pack_member(tape, pos, "tokens")) {
+        .Ok(v) => v,
+        .Err(e) => return Result<ThemePackageVariant,str>.Err(e),
+    }
+    let resolved: Vec<ThemeValue> = match th_pack_resolve(values) {
+        .Ok(v) => v,
+        .Err(e) => return Result<ThemePackageVariant,str>.Err(e),
+    }
+    let tokens: ThemeTokens = match apply_theme_values(t, resolved) {
+        .Ok(v) => v,
+        .Err(e) => return Result<ThemePackageVariant,str>.Err(e),
+    }
+    tokens.id = id
+    tokens.name = name
+    let provider: PatchedThemeProvider = PatchedThemeProvider { inner: tokens }
+    let report: ThemeTckReport = if mode == ThemeMode.HighContrast { run_theme_tck_aaa(provider) } else { run_theme_tck(provider) }
+    if !report.ok {
+        let i: u64 = 0u64
+        while i < report.checks.len() {
+            if !report.checks[i].passed {
+                let check: str = report.checks[i].name
+                return Result<ThemePackageVariant,str>.Err("${mode_id} failed ${check}")
+            }
+            i = i + 1u64
+        }
+        return Result<ThemePackageVariant,str>.Err("Invalid theme")
+    }
+    Result<ThemePackageVariant,str>.Ok(ThemePackageVariant { mode: mode, base: base, assignments: values, tokens: tokens })
+}
+
+/// Validate every variant, including variants that are inactive on this device.
+@noinline
+pub fn validate_theme_package_json(src: str) -> Result<ThemePackage,str> {
+    let tape: Vec<ThemeJsonToken> = match scan_theme_json(src) {
+        .Ok(t) => t,
+        .Err(e) => return Result<ThemePackage,str>.Err(e),
+    }
+    if !th_pack_shape(tape, 0u64, 6u64) { return Result<ThemePackage,str>.Err("Unexpected package fields") }
+    let schema: u64 = th_pack_member(tape, 0u64, "schema_version")
+    if schema >= tape.len() || tape[schema].kind != ThemeJsonKind.Number || tape[schema].value != "1"
+        || th_pack_string(tape, 0u64, "contract_id") != theme_schema_contract_id() {
+        return Result<ThemePackage,str>.Err("Unsupported schema or contract")
+    }
+    let id: str = th_pack_string(tape, 0u64, "id")
+    let name: str = th_pack_string(tape, 0u64, "name")
+    let version: str = th_pack_string(tape, 0u64, "version")
+    if !valid_theme_slug(id) || !th_pack_name(name) || !th_pack_version(version) {
+        return Result<ThemePackage,str>.Err("Invalid theme ID, name or version")
+    }
+    let idx: u64 = th_pack_member(tape, 0u64, "variants")
+    if idx >= tape.len() || tape[idx].kind != ThemeJsonKind.Array || tape[idx].end == idx + 1u64 {
+        return Result<ThemePackage,str>.Err("Expected at least one variant")
+    }
+    let variants: Vec<ThemePackageVariant> = Vec.new()
+    let pos: u64 = idx + 1u64
+    while pos < tape[idx].end {
+        let variant: ThemePackageVariant = match th_pack_variant(tape, pos, id, name) {
+            .Ok(v) => v,
+            .Err(e) => return Result<ThemePackage,str>.Err(e),
+        }
+        let j: u64 = 0u64
+        while j < variants.len() {
+            if variants[j].mode == variant.mode { return Result<ThemePackage,str>.Err("Duplicate mode") }
+            j = j + 1u64
+        }
+        variants.push(variant)
+        pos = tape[pos].end
+    }
+    Result<ThemePackage,str>.Ok(ThemePackage { id: id, name: name, version: version, variants: variants })
+}
+
+priv fn th_pack_quote(mut out: str, s: str) {
+    out.push("\"")
+    th_dtcg_push_json_esc(mut out, s)
+    out.push("\"")
+}
+
+/// Re-emit only the declarative inputs. Derived tokens and host preferences stay local.
+pub fn export_theme_package_json(p: ThemePackage) -> str {
+    let out: str = "{\"schema_version\":1,\"contract_id\":"
+    th_pack_quote(mut out, theme_schema_contract_id())
+    out.push(",\"id\":")
+    th_pack_quote(mut out, p.id)
+    out.push(",\"name\":")
+    th_pack_quote(mut out, p.name)
+    out.push(",\"version\":")
+    th_pack_quote(mut out, p.version)
+    out.push(",\"variants\":[")
+    let i: u64 = 0u64
+    while i < p.variants.len() {
+        if i > 0u64 { out.push(",") }
+        let variant: ThemePackageVariant = p.variants[i]
+        out.push("{\"mode\":")
+        th_pack_quote(mut out, theme_mode_name(variant.mode))
+        out.push(",\"base\":")
+        th_pack_quote(mut out, variant.base)
+        out.push(",\"tokens\":{")
+        let j: u64 = 0u64
+        while j < variant.assignments.len() {
+            let assignment: ThemeValue = variant.assignments[j]
+            if j > 0u64 { out.push(",") }
+            th_pack_quote(mut out, assignment.key)
+            out.push(":")
+            if theme_field_type(assignment.key) == "integer" && !th_pack_is_alias(assignment.value) {
+                out.push(assignment.value)
+            } else {
+                th_pack_quote(mut out, assignment.value)
+            }
+            j = j + 1u64
+        }
+        out.push("}}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+/// The trusted catalog supplies the author, never the theme bytes. Compare the
+/// complete qualified ID before using a package from a store or a download.
+@noinline
+pub fn resolve_theme_package_snapshot(
+    prefs: ThemePreferences,
+    env: ThemeEnvironment,
+    author: str,
+    p: ThemePackage,
+    content_revision: u64,
+) -> ThemeSnapshot {
+    let slug: str = p.id
+    let qualified: str = "${author}.${slug}"
+    if !valid_theme_slug(author) || !valid_theme_slug(slug) || prefs.theme != qualified {
+        return resolve_theme_snapshot(prefs, env)
+    }
+    let mode: ThemeMode = effective_theme_mode(prefs, env)
+    let i: u64 = 0u64
+    while i < p.variants.len() {
+        if p.variants[i].mode == mode {
+            let tokens: ThemeTokens = p.variants[i].tokens
+            tokens.id = qualified
+            return prepare_theme_snapshot(prefs, env, tokens, content_revision)
+        }
+        i = i + 1u64
+    }
+    let fallback: ThemeSnapshot = resolve_theme_snapshot(prefs, env)
+    fallback.fallback = ThemeFallback.VariantMismatch
+    fallback.content_revision = content_revision
+    fallback
+}

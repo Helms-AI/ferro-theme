@@ -1,0 +1,367 @@
+// Typed assignments for portable themes and their editor.
+namespace theme;
+
+pub struct ThemeValue {
+    pub key: str,
+    pub value: str,
+}
+
+// Integer bounds are inclusive. Font bounds count ASCII bytes.
+pub struct ThemeField {
+    pub key: str,
+    pub kind: str,
+    pub min: u32,
+    pub max: u32,
+}
+
+// The same bindings describe the editor fields and apply the decoded values.
+// Each binding declares its key, target, type and bounds in one place.
+priv enum ThemeBindingMode {
+    Describe,
+    Lookup,
+    Apply,
+    Emit,
+}
+
+priv struct ThemeBindings {
+    pub mode: ThemeBindingMode,
+    pub fields: Vec<ThemeField>,
+    pub lookup: str,
+    pub kind: str,
+    pub values: Vec<ThemeValue>,
+    pub matched: u64,
+    pub error: str,
+    pub json: str,
+}
+
+priv fn th_bindings(mode: ThemeBindingMode) -> ThemeBindings {
+    ThemeBindings {
+        mode: mode,
+        fields: Vec.new(),
+        lookup: "",
+        kind: "",
+        values: Vec.new(),
+        matched: 0u64,
+        error: "",
+        json: "",
+    }
+}
+
+@noinline
+priv fn th_field_value(mut b: ThemeBindings, key: str, kind: str, min: u32, max: u32) -> str {
+    if b.mode == ThemeBindingMode.Describe {
+        b.fields.push(ThemeField { key: key, kind: kind, min: min, max: max })
+        return ""
+    }
+    if b.mode == ThemeBindingMode.Lookup {
+        if key == b.lookup { b.kind = kind }
+        return ""
+    }
+    if b.error.len() > 0u64 { return "" }
+    let raw: str = ""
+    let i: u64 = 0u64
+    while i < b.values.len() {
+        if b.values[i].key == key {
+            if raw.len() > 0u64 {
+                b.error = "duplicate theme field "
+                b.error.push(key)
+                return ""
+            }
+            raw = b.values[i].value
+            if raw.len() == 0u64 {
+                b.error = "empty theme field "
+                b.error.push(key)
+                return ""
+            }
+            b.matched = b.matched + 1u64
+        }
+        i = i + 1u64
+    }
+    raw
+}
+
+@noinline
+priv fn th_color_field(mut b: ThemeBindings, key: str, current: Rgb) -> Rgb {
+    if b.mode == ThemeBindingMode.Emit {
+        th_snapshot_key(mut b.json, key)
+        th_pack_quote(mut b.json, rgb_to_hex(current))
+        return current
+    }
+    let raw: str = th_field_value(mut b, key, "color", 0u32, 0u32)
+    if raw.len() == 0u64 { return current }
+    if raw.len() == 7u64 {
+        match rgb_from_hex6(raw) {
+            .Some(color) => { return color },
+            .None => (),
+        }
+    }
+    b.error = "expected #rrggbb for "
+    b.error.push(key)
+    current
+}
+
+@noinline
+priv fn th_integer_field(mut b: ThemeBindings, key: str, current: u32, limit: u32) -> u32 {
+    if b.mode == ThemeBindingMode.Emit {
+        th_snapshot_key(mut b.json, key)
+        b.json.push_u64(current.to_u64())
+        return current
+    }
+    let raw: str = th_field_value(mut b, key, "integer", 0u32, limit)
+    if raw.len() == 0u64 { return current }
+    let n: u32 = 0u32
+    let i: u64 = 0u64
+    while i < raw.len() && n <= limit {
+        let digit: u8 = raw.byte(i)
+        if digit < 48u8 || digit > 57u8 { break }
+        n = n * 10u32 + (digit - 48u8).to_u32()
+        i = i + 1u64
+    }
+    if i == raw.len() && n <= limit { return n }
+    b.error = "expected an integer in range for "
+    b.error.push(key)
+    current
+}
+
+priv fn th_family_name(raw: str) -> bool {
+    if raw.len() == 0u64 || raw.len() > 64u64 { return false }
+    if raw.byte(0u64) == 32u8 || raw.byte(raw.len() - 1u64) == 32u8 { return false }
+    let has_letter: bool = false
+    let i: u64 = 0u64
+    while i < raw.len() {
+        let c: u8 = raw.byte(i)
+        if (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) {
+            has_letter = true
+        } else if c != 32u8 && c != 45u8 && c != 95u8 && (c < 48u8 || c > 57u8) {
+            return false
+        }
+        i = i + 1u64
+    }
+    has_letter
+}
+
+priv fn th_font_field(mut b: ThemeBindings, key: str, current: str) -> str {
+    if b.mode == ThemeBindingMode.Emit {
+        th_snapshot_key(mut b.json, key)
+        th_pack_quote(mut b.json, current)
+        return current
+    }
+    let raw: str = th_field_value(mut b, key, "font", 1u32, 64u32)
+    if raw.len() == 0u64 { return current }
+    if th_family_name(raw) { return raw }
+    b.error = "expected a safe font family for "
+    b.error.push(key)
+    current
+}
+
+@noinline
+priv fn th_semantic_fields(mut b: ThemeBindings, mut t: ThemeTokens) {
+    t.bg_canvas = th_color_field(mut b, "bg_canvas", t.bg_canvas)
+    t.bg_rail = th_color_field(mut b, "bg_rail", t.bg_rail)
+    t.bg_surface = th_color_field(mut b, "bg_surface", t.bg_surface)
+    t.bg_elevated = th_color_field(mut b, "bg_elevated", t.bg_elevated)
+    t.border_row = th_color_field(mut b, "border_row", t.border_row)
+    t.border_subtle = th_color_field(mut b, "border_subtle", t.border_subtle)
+    t.border_strong = th_color_field(mut b, "border_strong", t.border_strong)
+    t.text_primary = th_color_field(mut b, "text_primary", t.text_primary)
+    t.text_secondary = th_color_field(mut b, "text_secondary", t.text_secondary)
+    t.text_muted = th_color_field(mut b, "text_muted", t.text_muted)
+    t.accent = th_color_field(mut b, "accent", t.accent)
+    t.accent_fg = th_color_field(mut b, "accent_fg", t.accent_fg)
+    t.accent_soft = th_color_field(mut b, "accent_soft", t.accent_soft)
+    t.success = th_color_field(mut b, "success", t.success)
+    t.success_soft = th_color_field(mut b, "success_soft", t.success_soft)
+    t.danger = th_color_field(mut b, "danger", t.danger)
+    t.danger_soft = th_color_field(mut b, "danger_soft", t.danger_soft)
+    t.info = th_color_field(mut b, "info", t.info)
+    t.info_soft = th_color_field(mut b, "info_soft", t.info_soft)
+    t.warning = th_color_field(mut b, "warning", t.warning)
+    t.warning_soft = th_color_field(mut b, "warning_soft", t.warning_soft)
+    t.reason = th_color_field(mut b, "reason", t.reason)
+    t.reason_soft = th_color_field(mut b, "reason_soft", t.reason_soft)
+    t.signal = th_color_field(mut b, "signal", t.signal)
+    t.signal_node = th_color_field(mut b, "signal_node", t.signal_node)
+    t.signal_soft = th_color_field(mut b, "signal_soft", t.signal_soft)
+    t.focus_ring = th_color_field(mut b, "focus_ring", t.focus_ring)
+}
+
+@noinline
+priv fn th_chart_fields(mut b: ThemeBindings, mut c: ChartThemeTokens) {
+    c.series_1 = th_color_field(mut b, "chart_series_1", c.series_1)
+    c.series_2 = th_color_field(mut b, "chart_series_2", c.series_2)
+    c.series_3 = th_color_field(mut b, "chart_series_3", c.series_3)
+    c.series_4 = th_color_field(mut b, "chart_series_4", c.series_4)
+    c.series_5 = th_color_field(mut b, "chart_series_5", c.series_5)
+    c.series_6 = th_color_field(mut b, "chart_series_6", c.series_6)
+    c.series_7 = th_color_field(mut b, "chart_series_7", c.series_7)
+    c.series_8 = th_color_field(mut b, "chart_series_8", c.series_8)
+    c.grid = th_color_field(mut b, "chart_grid", c.grid)
+    c.axis = th_color_field(mut b, "chart_axis", c.axis)
+    c.tick = th_color_field(mut b, "chart_tick", c.tick)
+    c.tooltip_bg = th_color_field(mut b, "chart_tooltip_bg", c.tooltip_bg)
+    c.tooltip_fg = th_color_field(mut b, "chart_tooltip_fg", c.tooltip_fg)
+    c.tooltip_border = th_color_field(mut b, "chart_tooltip_border", c.tooltip_border)
+}
+
+@noinline
+priv fn th_terminal_fields(mut b: ThemeBindings, mut t: TerminalThemeTokens) {
+    t.bg = th_color_field(mut b, "terminal_bg", t.bg)
+    t.fg = th_color_field(mut b, "terminal_fg", t.fg)
+    t.cursor = th_color_field(mut b, "terminal_cursor", t.cursor)
+    t.selection_bg = th_color_field(mut b, "terminal_selection_bg", t.selection_bg)
+    t.ansi_red = th_color_field(mut b, "terminal_ansi_red", t.ansi_red)
+    t.ansi_green = th_color_field(mut b, "terminal_ansi_green", t.ansi_green)
+    t.ansi_yellow = th_color_field(mut b, "terminal_ansi_yellow", t.ansi_yellow)
+    t.ansi_blue = th_color_field(mut b, "terminal_ansi_blue", t.ansi_blue)
+    t.ansi_magenta = th_color_field(mut b, "terminal_ansi_magenta", t.ansi_magenta)
+    t.ansi_cyan = th_color_field(mut b, "terminal_ansi_cyan", t.ansi_cyan)
+    t.ansi_muted = th_color_field(mut b, "terminal_ansi_muted", t.ansi_muted)
+}
+
+// Sparse edits follow the original derived color. A custom provider may have
+// deliberately replaced individual slots or changed unrelated control metrics.
+priv fn th_follow_color(mut slot: Rgb, prior: Rgb, revised: Rgb) {
+    if rgb_eq(slot, prior) {
+        slot.r = revised.r
+        slot.g = revised.g
+        slot.b = revised.b
+    }
+}
+
+@noinline
+priv fn th_follow_atom_colors(mut a: AtomThemeTokens, p: AtomThemeTokens, n: AtomThemeTokens) {
+    th_follow_color(mut a.edge_tab.surface, p.edge_tab.surface, n.edge_tab.surface)
+    th_follow_color(mut a.edge_tab.border, p.edge_tab.border, n.edge_tab.border)
+    th_follow_color(mut a.edge_tab.grip, p.edge_tab.grip, n.edge_tab.grip)
+    th_follow_color(mut a.edge_tab.active_edge, p.edge_tab.active_edge, n.edge_tab.active_edge)
+    th_follow_color(mut a.zone_lock.lock_fg, p.zone_lock.lock_fg, n.zone_lock.lock_fg)
+    th_follow_color(mut a.zone_lock.allowed_tint, p.zone_lock.allowed_tint, n.zone_lock.allowed_tint)
+    th_follow_color(mut a.zone_lock.denied_tint, p.zone_lock.denied_tint, n.zone_lock.denied_tint)
+    th_follow_color(mut a.zone_lock.reason_fg, p.zone_lock.reason_fg, n.zone_lock.reason_fg)
+    th_follow_color(mut a.ruler.tick_minor, p.ruler.tick_minor, n.ruler.tick_minor)
+    th_follow_color(mut a.ruler.tick_major, p.ruler.tick_major, n.ruler.tick_major)
+    th_follow_color(mut a.ruler.baseline, p.ruler.baseline, n.ruler.baseline)
+    th_follow_color(mut a.ruler.label_fg, p.ruler.label_fg, n.ruler.label_fg)
+    th_follow_color(mut a.hunk.pass, p.hunk.pass, n.hunk.pass)
+    th_follow_color(mut a.hunk.current, p.hunk.current, n.hunk.current)
+    th_follow_color(mut a.hunk.deferred, p.hunk.deferred, n.hunk.deferred)
+    th_follow_color(mut a.hunk.pending, p.hunk.pending, n.hunk.pending)
+    th_follow_color(mut a.reserve_tick.fill, p.reserve_tick.fill, n.reserve_tick.fill)
+    th_follow_color(mut a.reserve_tick.notch, p.reserve_tick.notch, n.reserve_tick.notch)
+    th_follow_color(mut a.reserve_tick.tail_hatch, p.reserve_tick.tail_hatch, n.reserve_tick.tail_hatch)
+    th_follow_color(mut a.reserve_tick.track_bg, p.reserve_tick.track_bg, n.reserve_tick.track_bg)
+    th_follow_color(mut a.splitter.hairline, p.splitter.hairline, n.splitter.hairline)
+    th_follow_color(mut a.splitter.hover_track, p.splitter.hover_track, n.splitter.hover_track)
+    th_follow_color(mut a.splitter.active_accent, p.splitter.active_accent, n.splitter.active_accent)
+    th_follow_color(mut a.autonomy_badge.read_only_fg, p.autonomy_badge.read_only_fg, n.autonomy_badge.read_only_fg)
+    th_follow_color(mut a.autonomy_badge.read_only_bg, p.autonomy_badge.read_only_bg, n.autonomy_badge.read_only_bg)
+    th_follow_color(mut a.autonomy_badge.workspace_fg, p.autonomy_badge.workspace_fg, n.autonomy_badge.workspace_fg)
+    th_follow_color(mut a.autonomy_badge.workspace_bg, p.autonomy_badge.workspace_bg, n.autonomy_badge.workspace_bg)
+    th_follow_color(mut a.autonomy_badge.unrestricted_fg, p.autonomy_badge.unrestricted_fg, n.autonomy_badge.unrestricted_fg)
+    th_follow_color(mut a.autonomy_badge.unrestricted_bg, p.autonomy_badge.unrestricted_bg, n.autonomy_badge.unrestricted_bg)
+}
+
+@noinline
+priv fn th_follow_chart_colors(mut c: ChartThemeTokens, p: ChartThemeTokens, n: ChartThemeTokens) {
+    th_follow_color(mut c.series_1, p.series_1, n.series_1)
+    th_follow_color(mut c.series_2, p.series_2, n.series_2)
+    th_follow_color(mut c.series_3, p.series_3, n.series_3)
+    th_follow_color(mut c.series_4, p.series_4, n.series_4)
+    th_follow_color(mut c.series_5, p.series_5, n.series_5)
+    th_follow_color(mut c.series_6, p.series_6, n.series_6)
+    th_follow_color(mut c.grid, p.grid, n.grid)
+    th_follow_color(mut c.axis, p.axis, n.axis)
+    th_follow_color(mut c.tick, p.tick, n.tick)
+    th_follow_color(mut c.tooltip_bg, p.tooltip_bg, n.tooltip_bg)
+    th_follow_color(mut c.tooltip_fg, p.tooltip_fg, n.tooltip_fg)
+    th_follow_color(mut c.tooltip_border, p.tooltip_border, n.tooltip_border)
+}
+
+@noinline
+priv fn th_follow_terminal_colors(mut t: TerminalThemeTokens, p: TerminalThemeTokens, n: TerminalThemeTokens) {
+    th_follow_color(mut t.bg, p.bg, n.bg)
+    th_follow_color(mut t.fg, p.fg, n.fg)
+    th_follow_color(mut t.cursor, p.cursor, n.cursor)
+    th_follow_color(mut t.selection_bg, p.selection_bg, n.selection_bg)
+    th_follow_color(mut t.ansi_red, p.ansi_red, n.ansi_red)
+    th_follow_color(mut t.ansi_green, p.ansi_green, n.ansi_green)
+    th_follow_color(mut t.ansi_yellow, p.ansi_yellow, n.ansi_yellow)
+    th_follow_color(mut t.ansi_blue, p.ansi_blue, n.ansi_blue)
+    th_follow_color(mut t.ansi_muted, p.ansi_muted, n.ansi_muted)
+    th_follow_color(mut t.overlay_scrim, p.overlay_scrim, n.overlay_scrim)
+    th_follow_color(mut t.overlay_border, p.overlay_border, n.overlay_border)
+    th_follow_color(mut t.dock_edge, p.dock_edge, n.dock_edge)
+    th_follow_color(mut t.unpinned_tab_bg, p.unpinned_tab_bg, n.unpinned_tab_bg)
+    th_follow_color(mut t.minimized_bar_bg, p.minimized_bar_bg, n.minimized_bar_bg)
+}
+
+@noinline
+priv fn th_bind_fields(mut b: ThemeBindings, mut t: ThemeTokens) {
+    let previous: ThemeTokens = t
+    th_semantic_fields(mut b, mut t)
+    if b.matched > 0u64 {
+        let revised: ThemeTokens = t
+        recascade_theme_tokens(mut previous)
+        recascade_theme_tokens(mut revised)
+        th_follow_atom_colors(mut t.atoms, previous.atoms, revised.atoms)
+        th_follow_chart_colors(mut t.charts, previous.charts, revised.charts)
+        th_follow_terminal_colors(mut t.terminal, previous.terminal, revised.terminal)
+    }
+    let radius: u32 = th_integer_field(mut b, "radius_sm", t.radius_sm, 24u32)
+    if radius != t.radius_sm {
+        t = RadiusThemePatch.new(radius).patch_tokens(t)
+    }
+
+    t.space_xs = th_integer_field(mut b, "space_xs", t.space_xs, 128u32)
+    t.space_sm = th_integer_field(mut b, "space_sm", t.space_sm, 128u32)
+    t.space_md = th_integer_field(mut b, "space_md", t.space_md, 128u32)
+    t.space_lg = th_integer_field(mut b, "space_lg", t.space_lg, 128u32)
+    t.space_xl = th_integer_field(mut b, "space_xl", t.space_xl, 128u32)
+    t.dur_fast_ms = th_integer_field(mut b, "dur_fast_ms", t.dur_fast_ms, 5000u32)
+    t.dur_med_ms = th_integer_field(mut b, "dur_med_ms", t.dur_med_ms, 5000u32)
+    t.dur_slow_ms = th_integer_field(mut b, "dur_slow_ms", t.dur_slow_ms, 5000u32)
+    t.font_sans = th_font_field(mut b, "font_sans", t.font_sans)
+    t.font_mono = th_font_field(mut b, "font_mono", t.font_mono)
+    t.font_display = th_font_field(mut b, "font_display", t.font_display)
+
+    // Component assignments always win over derived values, even if listed first.
+    th_chart_fields(mut b, mut t.charts)
+    th_terminal_fields(mut b, mut t.terminal)
+    let atoms: AtomThemeTokens = t.atoms
+    let button: ButtonTheme = atoms.button
+    let input: InputTheme = atoms.input
+    let badge: BadgeTheme = atoms.badge
+    button.radius_px = th_integer_field(mut b, "atom_button_radius_px", button.radius_px, 24u32)
+    input.radius_px = th_integer_field(mut b, "atom_input_radius_px", input.radius_px, 24u32)
+    badge.radius_px = th_integer_field(mut b, "atom_badge_radius_px", badge.radius_px, 24u32)
+    atoms.button = button
+    atoms.input = input
+    atoms.badge = badge
+    t.atoms = atoms
+}
+
+pub fn theme_fields() -> Vec<ThemeField> {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Describe)
+    let t: ThemeTokens = default_theme_tokens()
+    th_bind_fields(mut b, mut t)
+    b.fields
+}
+
+pub fn theme_field_type(key: str) -> str {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Lookup)
+    b.lookup = key
+    let t: ThemeTokens = default_theme_tokens()
+    th_bind_fields(mut b, mut t)
+    b.kind
+}
+
+// Values must already be resolved. The caller runs the applicable contrast TCK.
+pub fn apply_theme_values(base: ThemeTokens, values: Vec<ThemeValue>) -> Result<ThemeTokens, str> {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Apply)
+    b.values = values
+    let t: ThemeTokens = base
+    th_bind_fields(mut b, mut t)
+    if b.error.len() > 0u64 { return Result<ThemeTokens, str>.Err(b.error) }
+    if b.matched != values.len() { return Result<ThemeTokens, str>.Err("unknown theme field") }
+    Result<ThemeTokens, str>.Ok(t)
+}
