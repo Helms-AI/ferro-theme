@@ -90,3 +90,46 @@ test "registry previews contain only the four resolved swatches" {
     assert th_snapshot_member(tape, 0u64, "text_primary").value == rgb_to_hex(t.text_primary)
     assert th_snapshot_member(tape, 0u64, "accent").value == rgb_to_hex(t.accent)
 }
+
+priv fn th_host_preferences(id: str) -> str {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = id
+    prefs.revision = 4u64
+    emit_theme_preferences_json(prefs)
+}
+
+priv fn th_host_sample() -> str {
+    "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"name\":\"Ink\",\"version\":\"1.0.0\",\"variants\":[{\"mode\":\"dark\",\"base\":\"cobalt\",\"tokens\":{\"radius_sm\":14}}]}"
+}
+
+test "a host can project an installed theme with the same tokens as a native consumer" {
+    let choice: str = th_host_preferences("artist.ink")
+    let raw: str = resolve_theme_snapshot_json(choice, th_host_sample(), true, false, true, 77u64)
+    let tape: Vec<ThemeJsonToken> = th_snapshot_tape(raw)
+    assert th_snapshot_member(tape, 0u64, "id").value == "artist.ink"
+    assert th_snapshot_member(tape, 0u64, "name").value == "Ink"
+    assert th_snapshot_member(tape, 0u64, "revision").value == "4"
+    assert th_snapshot_member(tape, 0u64, "content_revision").value == "77"
+    assert th_snapshot_member(tape, 20u64, "radius_sm").value == "14"
+    assert th_snapshot_member(tape, 20u64, "dur_med_ms").value == "0"
+}
+
+test "host projections respect system mode and accessibility including unavailable variants" {
+    let choice: str = th_host_preferences("artist.ink")
+    let light: str = resolve_theme_snapshot_json(choice, th_host_sample(), false, false, false, 9u64)
+    let accessible: str = resolve_theme_snapshot_json(choice, th_host_sample(), true, true, false, 9u64)
+    let builtin: str = resolve_theme_snapshot_json(th_host_preferences("obsidian"), "", false, false, false, 0u64)
+    assert th_snapshot_member(th_snapshot_tape(light), 0u64, "id").value == "ferro-light"
+    assert th_snapshot_member(th_snapshot_tape(accessible), 0u64, "id").value == "high-contrast"
+    assert th_snapshot_member(th_snapshot_tape(builtin), 0u64, "id").value == "paper"
+}
+
+test "reject malformed and mismatched host pairs before replacing a cached snapshot" {
+    let source: str = th_host_sample()
+    let choice: str = th_host_preferences("artist.ink")
+    assert resolve_theme_snapshot_json("{}", source, true, false, false, 0u64) == ""
+    assert resolve_theme_snapshot_json(choice, "", true, false, false, 0u64) == ""
+    assert resolve_theme_snapshot_json(choice, "{}", true, false, false, 0u64) == ""
+    assert resolve_theme_snapshot_json(th_host_preferences("artist.other"), source, true, false, false, 0u64) == ""
+    assert resolve_theme_snapshot_json(th_host_preferences("ferro"), source, true, false, false, 0u64) == ""
+}

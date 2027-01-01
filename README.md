@@ -67,7 +67,7 @@ copying them to memory and check `ferro_wasm_is_trapped` before reading output.
 mkdir -p target
 ferro build src/theme --target wasm32 --emit obj -o target/theme.o
 wasm-ld --no-entry --export-memory --strip-all --export=validated_theme_preview_json \
-  --export=ferro_wasm_is_trapped target/theme.o -o target/theme.wasm
+  --export=resolve_theme_snapshot_json --export=ferro_wasm_is_trapped target/theme.o -o target/theme.wasm
 ```
 
 ## Shared appearance
@@ -95,6 +95,30 @@ The default follows the OS. Preserve the requested mode when persisting with
   same ID. Use `theme_snapshot_changed` to invalidate render caches. Pass the
   resulting `snapshot.tokens` directly to CSS, chart, terminal and design-token
   emitters. Native bridges can consume `emit_theme_snapshot_json(snapshot)`.
+
+### Resolving appearance in a host
+
+The released `theme.wasm` also exports `resolve_theme_snapshot_json`. Pass
+the original preference JSON, the unmodified installed package (an empty
+string for a built-in), the system dark, high-contrast and reduced-motion
+flags, then a 64-bit content revision. The engine returns the same snapshot
+as the native API, including 67 resolved fields. Preserve the last good
+snapshot on malformed input, mismatched identity, a trap or an empty result.
+For initial startup without a preference, supply the default record with
+`theme` set to `ferro` and revision zero.
+
+The wasm32 calling convention uses an output address followed by two
+UTF-8 string triples (32-bit pointer, 64-bit byte count, 64-bit capacity),
+three 32-bit booleans and a 64-bit revision. Allocate a 24-byte output header
+and the input buffers in newly grown pages. Limit each input to 256 KiB.
+After checking the trap flag, read the little-endian output pointer at offset
+zero and 64-bit byte count at offset eight. Check the returned range against
+the current memory size before copying the JSON. Discard the instance after
+each call. Hosts can cache the compiled module.
+
+Use `run_theme_variant_tck(provider, mode)` for portable variants and
+`audit_atom_override_for_mode(tokens, override, mode)` for controls. Pass the
+effective mode so qualified high-contrast themes keep the AAA threshold.
   Re-resolving the ID would lose the overrides.
 
 ## Engine Services (`src/theme/engine/`)
