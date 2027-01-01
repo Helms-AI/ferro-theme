@@ -117,7 +117,12 @@ pub fn apply_theme_patch<T: ThemeProvider, P: ThemePatch>(
     patch: P,
 ) -> Result<ThemeTokens, ThemeTckReport> {
     let patched: ThemeTokens = patch.patch_tokens(base_prov.tokens())
-    let rep: ThemeTckReport = run_theme_tck(PatchedThemeProvider { inner: patched })
+    let checked: PatchedThemeProvider = PatchedThemeProvider { inner: patched }
+    let rep: ThemeTckReport = if base_prov.theme_id() == "high-contrast" || patched.id == "high-contrast" {
+        run_theme_tck_aaa(checked)
+    } else {
+        run_theme_tck(checked)
+    }
     if !rep.ok {
         return Result<ThemeTokens, ThemeTckReport>.Err(rep)
     }

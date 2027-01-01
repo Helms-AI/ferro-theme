@@ -1,0 +1,245 @@
+// Bounded JSON input for portable themes. Keep source order and reject duplicate
+// keys after decoding, so each preference or token has exactly one meaning.
+namespace theme;
+
+@derive(Copy)
+pub enum ThemeJsonKind {
+    Object,
+    Array,
+    String,
+    Number,
+    Boolean,
+    Null,
+}
+
+/// A preorder tape entry. Each object key is a String immediately followed by
+/// its value. The exclusive end skips a whole subtree, including empty containers.
+pub struct ThemeJsonToken {
+    pub kind: ThemeJsonKind,
+    pub value: str,
+    pub end: u64,
+}
+
+priv struct ThemeJsonReader {
+    pub source: str,
+    pub offset: u64,
+    pub tape: Vec<ThemeJsonToken>,
+    pub reason: str,
+}
+
+priv fn th_json_peek(r: ThemeJsonReader) -> u8 {
+    if r.offset >= r.source.len() { return 0u8 }
+    r.source.byte(r.offset)
+}
+
+priv fn th_json_take(mut r: ThemeJsonReader, ch: u8) -> bool {
+    if th_json_peek(r) != ch { return false }
+    r.offset = r.offset + 1u64
+    true
+}
+
+priv fn th_json_space(mut r: ThemeJsonReader) {
+    while r.offset < r.source.len() {
+        let ch: u8 = r.source.byte(r.offset)
+        if ch != 32u8 && ch != 9u8 && ch != 10u8 && ch != 13u8 { break }
+        r.offset = r.offset + 1u64
+    }
+}
+
+priv fn th_json_error(mut r: ThemeJsonReader, reason: str) -> bool {
+    r.reason = reason
+    false
+}
+
+priv fn th_json_add(mut r: ThemeJsonReader, kind: ThemeJsonKind, value: str) -> bool {
+    let next: u64 = r.tape.len() + 1u64
+    if next > 8192u64 { return th_json_error(mut r, "Too many JSON tokens") }
+    r.tape.push(ThemeJsonToken { kind: kind, value: value, end: next })
+    true
+}
+
+// JSON escapes are UTF-16 code units. Decode a valid pair before writing UTF-8.
+priv fn th_json_hex_unit(mut r: ThemeJsonReader, mut unit: u32) -> bool {
+    let i: u64 = 0u64
+    while i < 4u64 {
+        let ch: u32 = th_json_peek(r).to_u32()
+        unit = unit * 16u32
+        if ch >= 48u32 && ch <= 57u32 { unit = unit + ch - 48u32 }
+        else if ch >= 65u32 && ch <= 70u32 { unit = unit + ch - 55u32 }
+        else if ch >= 97u32 && ch <= 102u32 { unit = unit + ch - 87u32 }
+        else { return false }
+        r.offset = r.offset + 1u64
+        i = i + 1u64
+    }
+    true
+}
+
+priv fn th_json_unicode(mut r: ThemeJsonReader, mut out: str) -> bool {
+    let cp: u32 = 0u32
+    if !th_json_hex_unit(mut r, mut cp) { return false }
+    if cp >= 0xd800u32 && cp <= 0xdbffu32 {
+        if !th_json_take(mut r, 92u8) || !th_json_take(mut r, 117u8) { return false }
+        let low: u32 = 0u32
+        if !th_json_hex_unit(mut r, mut low) || low < 0xdc00u32 || low > 0xdfffu32 { return false }
+        cp = 0x10000u32 + (cp - 0xd800u32) * 1024u32 + (low - 0xdc00u32)
+    } else if cp >= 0xdc00u32 && cp <= 0xdfffu32 { return false }
+    if cp < 128u32 {
+        out.push_byte(cp.to_u8())
+        return true
+    }
+    if cp < 2048u32 {
+        out.push_byte((192u32 | (cp >> 6u32)).to_u8())
+    } else {
+        if cp < 65536u32 {
+            out.push_byte((224u32 | (cp >> 12u32)).to_u8())
+        } else {
+            out.push_byte((240u32 | (cp >> 18u32)).to_u8())
+            out.push_byte((128u32 | ((cp >> 12u32) & 63u32)).to_u8())
+        }
+        out.push_byte((128u32 | ((cp >> 6u32) & 63u32)).to_u8())
+    }
+    out.push_byte((128u32 | (cp & 63u32)).to_u8())
+    true
+}
+
+priv fn th_json_escape(mut r: ThemeJsonReader, mut out: str) -> bool {
+    let ch: u8 = th_json_peek(r)
+    if ch == 0u8 { return false }
+    r.offset = r.offset + 1u64
+    if ch == 34u8 || ch == 92u8 || ch == 47u8 { out.push_byte(ch) }
+    else if ch == 98u8 { out.push_byte(8u8) }
+    else if ch == 102u8 { out.push_byte(12u8) }
+    else if ch == 110u8 { out.push_byte(10u8) }
+    else if ch == 114u8 { out.push_byte(13u8) }
+    else if ch == 116u8 { out.push_byte(9u8) }
+    else if ch == 117u8 { return th_json_unicode(mut r, mut out) }
+    else { return false }
+    true
+}
+
+priv fn th_json_string(mut r: ThemeJsonReader, limit: u64) -> bool {
+    if !th_json_take(mut r, 34u8) { return th_json_error(mut r, "Expected a quoted key") }
+    let out: str = ""
+    while r.offset < r.source.len() {
+        let ch: u8 = r.source.byte(r.offset)
+        r.offset = r.offset + 1u64
+        if ch == 34u8 { return th_json_add(mut r, ThemeJsonKind.String, out) }
+        if ch < 32u8 { return th_json_error(mut r, "Unescaped control character") }
+        if ch == 92u8 {
+            if !th_json_escape(mut r, mut out) { return th_json_error(mut r, "Invalid JSON escape") }
+        } else { out.push_byte(ch) }
+        if out.len() > limit { return th_json_error(mut r, "JSON string too long") }
+    }
+    th_json_error(mut r, "Unterminated JSON string")
+}
+
+priv fn th_json_digits(mut r: ThemeJsonReader) -> bool {
+    let start: u64 = r.offset
+    while r.offset < r.source.len() {
+        let ch: u8 = r.source.byte(r.offset)
+        if ch < 48u8 || ch > 57u8 { break }
+        r.offset = r.offset + 1u64
+    }
+    r.offset != start
+}
+
+priv fn th_json_number(mut r: ThemeJsonReader) -> bool {
+    let i: u64 = r.offset
+    let _ = th_json_take(mut r, 45u8)
+    if !th_json_take(mut r, 48u8) && !th_json_digits(mut r) { return false }
+    if th_json_take(mut r, 46u8) && !th_json_digits(mut r) { return false }
+    if th_json_take(mut r, 101u8) || th_json_take(mut r, 69u8) {
+        if !th_json_take(mut r, 45u8) { let _ = th_json_take(mut r, 43u8) }
+        if !th_json_digits(mut r) { return false }
+    }
+    if r.offset - i > 128u64 { return th_json_error(mut r, "JSON number too long") }
+    let number: str = ""
+    while i < r.offset {
+        number.push_byte(r.source.byte(i))
+        i = i + 1u64
+    }
+    th_json_add(mut r, ThemeJsonKind.Number, number)
+}
+
+priv fn th_json_literal(mut r: ThemeJsonReader, kind: ThemeJsonKind, word: str) -> bool {
+    let i: u64 = 0u64
+    while i < word.len() {
+        if !th_json_take(mut r, word.byte(i)) { return false }
+        i = i + 1u64
+    }
+    th_json_add(mut r, kind, word)
+}
+
+priv fn th_json_key(mut r: ThemeJsonReader, start: u64) -> bool {
+    let key: u64 = r.tape.len()
+    if !th_json_string(mut r, 256u64) { return false }
+    // Only compare keys in this object. The member cap bounds the scan and
+    // the value's exclusive end skips all of its children in one step.
+    let i: u64 = start + 1u64
+    while i < key {
+        if r.tape[i].value == r.tape[key].value { return th_json_error(mut r, "Duplicate JSON key") }
+        i = r.tape[i + 1u64].end
+    }
+    th_json_space(mut r)
+    if !th_json_take(mut r, 58u8) { return th_json_error(mut r, "Expected colon after key") }
+    true
+}
+
+priv fn th_json_container(mut r: ThemeJsonReader, depth: u64, object: bool) -> bool {
+    if depth >= 24u64 { return th_json_error(mut r, "Too many nested JSON containers") }
+    let start: u64 = r.tape.len()
+    let kind: ThemeJsonKind = if object { ThemeJsonKind.Object } else { ThemeJsonKind.Array }
+    let close: u8 = if object { 125u8 } else { 93u8 }
+    let limit: u64 = if object { 512u64 } else { 2048u64 }
+    if !th_json_add(mut r, kind, "") { return false }
+    r.offset = r.offset + 1u64
+    th_json_space(mut r)
+    if th_json_take(mut r, close) { return true }
+    let count: u64 = 0u64
+    while count < limit {
+        if object && !th_json_key(mut r, start) { return false }
+        if !th_json_value(mut r, depth + 1u64) { return false }
+        th_json_space(mut r)
+        if th_json_take(mut r, close) {
+            let end: u64 = r.tape.len()
+            r.tape[start] = ThemeJsonToken { kind: kind, value: "", end: end }
+            return true
+        }
+        if !th_json_take(mut r, 44u8) { return th_json_error(mut r, "Expected comma or end of container") }
+        th_json_space(mut r)
+        count = count + 1u64
+    }
+    th_json_error(mut r, "Too many members in JSON container")
+}
+
+priv fn th_json_value(mut r: ThemeJsonReader, depth: u64) -> bool {
+    th_json_space(mut r)
+    let ch: u8 = th_json_peek(r)
+    if ch == 123u8 || ch == 91u8 { return th_json_container(mut r, depth, ch == 123u8) }
+    if ch == 34u8 { return th_json_string(mut r, 8192u64) }
+    if ch == 116u8 { return th_json_literal(mut r, ThemeJsonKind.Boolean, "true") }
+    if ch == 102u8 { return th_json_literal(mut r, ThemeJsonKind.Boolean, "false") }
+    if ch == 110u8 { return th_json_literal(mut r, ThemeJsonKind.Null, "null") }
+    th_json_number(mut r)
+}
+
+/// Scan one complete UTF-8 JSON value, bounded to 256 KiB and 24 levels.
+/// Strings are decoded. Number spellings are kept for exact field validation.
+pub fn scan_theme_json(text: str) -> Result<Vec<ThemeJsonToken>, str> {
+    if text.len() > 262144u64 { return Result<Vec<ThemeJsonToken>, str>.Err("Theme JSON exceeds 256 KiB") }
+    let valid: bool = try { std.bytes.validate_utf8(text.view_of())?; true } catch { _ => false }
+    if !valid { return Result<Vec<ThemeJsonToken>, str>.Err("Invalid UTF-8 in theme JSON") }
+    let r: ThemeJsonReader = ThemeJsonReader {
+        source: text, offset: 0u64, tape: Vec.new(), reason: "Invalid JSON value",
+    }
+    if !th_json_value(mut r, 0u64) {
+        let message: str = ""
+        message.push(r.reason)
+        message.push(" at byte ")
+        message.push_u64(r.offset)
+        return Result<Vec<ThemeJsonToken>, str>.Err(message)
+    }
+    th_json_space(mut r)
+    if r.offset != text.len() { return Result<Vec<ThemeJsonToken>, str>.Err("Trailing data in theme JSON") }
+    Result<Vec<ThemeJsonToken>, str>.Ok(r.tape)
+}

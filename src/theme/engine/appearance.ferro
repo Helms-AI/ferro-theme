@@ -1,0 +1,220 @@
+// Appearance preferences travel between hosts. Environment and resolved tokens stay local.
+namespace theme;
+
+@derive(Copy, Eq)
+pub enum ThemeMode { System, Dark, Light, HighContrast }
+
+@derive(Copy, Eq)
+pub enum MotionPreference { System, Reduced, Full }
+
+pub fn theme_mode_name(mode: ThemeMode) -> str {
+    match mode {
+        .System => "system",
+        .Dark => "dark",
+        .Light => "light",
+        .HighContrast => "high-contrast",
+    }
+}
+
+pub fn parse_theme_mode(name: str) -> Option<ThemeMode> {
+    if name == "system" { return Option<ThemeMode>.Some(ThemeMode.System) }
+    if name == "dark" { return Option<ThemeMode>.Some(ThemeMode.Dark) }
+    if name == "light" { return Option<ThemeMode>.Some(ThemeMode.Light) }
+    if name == "high-contrast" { return Option<ThemeMode>.Some(ThemeMode.HighContrast) }
+    Option<ThemeMode>.None
+}
+
+pub fn motion_preference_name(motion: MotionPreference) -> str {
+    match motion {
+        .System => "system",
+        .Reduced => "reduced",
+        .Full => "full",
+    }
+}
+
+pub fn parse_motion_preference(name: str) -> Option<MotionPreference> {
+    if name == "system" { return Option<MotionPreference>.Some(MotionPreference.System) }
+    if name == "reduced" { return Option<MotionPreference>.Some(MotionPreference.Reduced) }
+    if name == "full" { return Option<MotionPreference>.Some(MotionPreference.Full) }
+    Option<MotionPreference>.None
+}
+
+pub fn parse_density_mode(name: str) -> Option<DensityMode> {
+    if name == "compact" { return Option<DensityMode>.Some(DensityMode.Compact) }
+    if name == "comfortable" { return Option<DensityMode>.Some(DensityMode.Comfortable) }
+    if name == "touch" { return Option<DensityMode>.Some(DensityMode.Touch) }
+    Option<DensityMode>.None
+}
+
+pub struct ThemePreferences {
+    pub theme: str,
+    pub mode: ThemeMode,
+    pub density: DensityMode,
+    pub motion: MotionPreference,
+    pub revision: u64,
+}
+
+pub fn ThemePreferences.default() -> ThemePreferences {
+    ThemePreferences {
+        theme: "ferro",
+        mode: ThemeMode.System,
+        density: DensityMode.Comfortable,
+        motion: MotionPreference.System,
+        revision: 0u64,
+    }
+}
+
+@derive(Copy)
+pub struct ThemeEnvironment {
+    pub is_dark: bool,
+    pub high_contrast: bool,
+    pub reduced_motion: bool,
+    pub safe_area: SafeAreaTokens,
+}
+
+pub fn ThemeEnvironment.default() -> ThemeEnvironment {
+    ThemeEnvironment {
+        is_dark: true,
+        high_contrast: false,
+        reduced_motion: false,
+        safe_area: SafeAreaTokens.web(),
+    }
+}
+
+/// Each present scope supplies a complete record. An explicit System follows the OS
+/// even if a less specific scope has a fixed mode.
+pub fn select_theme_preferences(
+    session: Option<ThemePreferences>,
+    app: Option<ThemePreferences>,
+    global: Option<ThemePreferences>,
+) -> ThemePreferences {
+    match session {
+        .Some(s) => s,
+        .None => match app {
+            .Some(a) => a,
+            .None => match global {
+                .Some(g) => g,
+                .None => ThemePreferences.default(),
+            },
+        },
+    }
+}
+
+/// Resolve this before looking up a variant in an installed theme package.
+pub fn effective_theme_mode(prefs: ThemePreferences, env: ThemeEnvironment) -> ThemeMode {
+    if env.high_contrast || prefs.theme == "high-contrast" { return ThemeMode.HighContrast }
+    if prefs.mode != ThemeMode.System { return prefs.mode }
+    if env.is_dark { ThemeMode.Dark } else { ThemeMode.Light }
+}
+
+@derive(Copy, Eq)
+pub enum ThemeFallback { None, UnknownTheme, VariantMismatch, ContrastFailed }
+
+pub struct ThemeSnapshot {
+    pub preferences: ThemePreferences,
+    pub mode: ThemeMode,
+    pub tokens: ThemeTokens,
+    pub density: DensityTokens,
+    pub safe_area: SafeAreaTokens,
+    pub reduced_motion: bool,
+    pub content_revision: u64,
+    pub fallback: ThemeFallback,
+}
+
+priv fn th_builtin_variant(id: str, mode: ThemeMode) -> str {
+    if mode == ThemeMode.HighContrast { return "high-contrast" }
+    let light: bool = mode == ThemeMode.Light
+    if id == "cobalt" || id == "cobalt-light" {
+        return if light { "cobalt-light" } else { "cobalt" }
+    }
+    if id == "obsidian" || id == "paper" {
+        return if light { "paper" } else { "obsidian" }
+    }
+    if light { "ferro-light" } else { "ferro" }
+}
+
+@noinline
+priv fn th_make_snapshot(
+    prefs: ThemePreferences,
+    env: ThemeEnvironment,
+    mode: ThemeMode,
+    tokens: ThemeTokens,
+    content_revision: u64,
+    fallback: ThemeFallback,
+) -> ThemeSnapshot {
+    let reduced: bool = env.reduced_motion || prefs.motion == MotionPreference.Reduced
+    let resolved: ThemeTokens = tokens
+    if reduced {
+        resolved.dur_fast_ms = 0u32
+        resolved.dur_med_ms = 0u32
+        resolved.dur_slow_ms = 0u32
+    }
+    ThemeSnapshot {
+        preferences: prefs,
+        mode: mode,
+        tokens: resolved,
+        density: resolve_density_by_id(density_mode_name(prefs.density)),
+        safe_area: env.safe_area,
+        reduced_motion: reduced,
+        content_revision: content_revision,
+        fallback: fallback,
+    }
+}
+
+/// Resolve a bundled theme. A missing package retains its requested ID in preferences.
+@noinline
+pub fn resolve_theme_snapshot(prefs: ThemePreferences, env: ThemeEnvironment) -> ThemeSnapshot {
+    let mode: ThemeMode = effective_theme_mode(prefs, env)
+    let tokens: ThemeTokens = resolve_theme_by_id(th_builtin_variant(prefs.theme, mode))
+    let status: ThemeFallback = if is_official_theme_id(prefs.theme) { ThemeFallback.None } else { ThemeFallback.UnknownTheme }
+    th_make_snapshot(prefs, env, mode, tokens, 0u64, status)
+}
+
+priv fn th_check_variant(mode: ThemeMode, tokens: ThemeTokens) -> ThemeFallback {
+    if mode != ThemeMode.HighContrast && tokens.is_dark != (mode == ThemeMode.Dark) {
+        return ThemeFallback.VariantMismatch
+    }
+    let provider: PatchedThemeProvider = PatchedThemeProvider { inner: tokens }
+    let report: ThemeTckReport = if mode == ThemeMode.HighContrast {
+        run_theme_tck_aaa(provider)
+    } else {
+        run_theme_tck(provider)
+    }
+    if report.ok { ThemeFallback.None } else { ThemeFallback.ContrastFailed }
+}
+
+/// Keep authored tokens intact. Advance content_revision on any package or patch
+/// change, independently of the revision of the user's preferences.
+@noinline
+pub fn prepare_theme_snapshot(
+    prefs: ThemePreferences,
+    env: ThemeEnvironment,
+    tokens: ThemeTokens,
+    content_revision: u64,
+) -> ThemeSnapshot {
+    let mode: ThemeMode = effective_theme_mode(prefs, env)
+    let status: ThemeFallback = th_check_variant(mode, tokens)
+    if status != ThemeFallback.None {
+        let fallback: ThemeTokens = resolve_theme_by_id(th_builtin_variant("ferro", mode))
+        return th_make_snapshot(prefs, env, mode, fallback, content_revision, status)
+    }
+    th_make_snapshot(prefs, env, mode, tokens, content_revision, status)
+}
+
+/// Compare the render inputs without serializing the token tree on each frame.
+pub fn theme_snapshot_changed(before: ThemeSnapshot, after: ThemeSnapshot) -> bool {
+    before.preferences.revision != after.preferences.revision
+        || before.content_revision != after.content_revision
+        || before.preferences.theme != after.preferences.theme
+        || before.preferences.mode != after.preferences.mode
+        || before.preferences.motion != after.preferences.motion
+        || before.mode != after.mode
+        || before.tokens.id != after.tokens.id
+        || before.fallback != after.fallback
+        || before.reduced_motion != after.reduced_motion
+        || density_mode_name(before.density.mode) != density_mode_name(after.density.mode)
+        || before.safe_area.top != after.safe_area.top
+        || before.safe_area.bottom != after.safe_area.bottom
+        || before.safe_area.left != after.safe_area.left
+        || before.safe_area.right != after.safe_area.right
+}

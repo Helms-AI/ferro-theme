@@ -203,9 +203,14 @@ pub fn populate_theme_tokens_into(
     out.border_w_px = brd.default_px
     out.focus_ring_w_px = brd.focus_ring_px
     out.opacity_disabled_x100 = op.disabled_x100
+    recascade_theme_tokens(mut out)
+}
+
+@noinline
+pub fn recascade_theme_tokens(mut out: ThemeTokens) {
     out.atoms = derive_atom_tokens(
-        is_dark,
-        r_sm,
+        out.is_dark,
+        out.radius_sm,
         out.bg_rail,
         out.bg_elevated,
         out.border_row,
@@ -224,7 +229,7 @@ pub fn populate_theme_tokens_into(
         out.danger_soft,
     )
     out.charts = default_chart_tokens(
-        is_dark,
+        out.is_dark,
         out.accent,
         out.info,
         out.success,
@@ -238,7 +243,7 @@ pub fn populate_theme_tokens_into(
         out.text_primary,
     )
     out.terminal = derive_terminal_tokens(
-        is_dark,
+        out.is_dark,
         out.bg_canvas,
         out.bg_rail,
         out.bg_elevated,

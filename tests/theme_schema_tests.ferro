@@ -1,0 +1,124 @@
+namespace theme.tests;
+
+priv fn th_schema_test_member(t: Vec<ThemeJsonToken>, parent: u64, key: str) -> u64 {
+    assert parent < t.len() && t[parent].kind == ThemeJsonKind.Object
+    let p: u64 = parent + 1u64
+    while p < t[parent].end {
+        if t[p].value == key { return p + 1u64 }
+        p = t[p + 1u64].end
+    }
+    t.len()
+}
+
+priv fn th_schema_test_count(t: Vec<ThemeJsonToken>, array: u64) -> u64 {
+    assert array < t.len() && t[array].kind == ThemeJsonKind.Array
+    let p: u64 = array + 1u64
+    let count: u64 = 0u64
+    while p < t[array].end {
+        p = t[p].end
+        count = count + 1u64
+    }
+    count
+}
+
+priv fn th_schema_test_tape() -> Vec<ThemeJsonToken> {
+    let parsed: Result<Vec<ThemeJsonToken>, str> = scan_theme_json(theme_schema_json())
+    match parsed {
+        .Ok(tokens) => tokens,
+        .Err(_msg) => Vec.new(),
+    }
+}
+
+test "theme schema constrains the package and requires unique compatible variants" {
+    let t: Vec<ThemeJsonToken> = th_schema_test_tape()
+    assert t.len() > 0u64
+    assert t[th_schema_test_member(t, 0u64, "\$schema")].value == "https://json-schema.org/draft/2020-12/schema"
+    assert t[th_schema_test_member(t, 0u64, "title")].value.len() > 0u64
+    assert t[th_schema_test_member(t, 0u64, "additionalProperties")].value == "false"
+    let props: u64 = th_schema_test_member(t, 0u64, "properties")
+    let contract: u64 = th_schema_test_member(t, props, "contract_id")
+    assert t[th_schema_test_member(t, contract, "const")].value == theme_schema_contract_id()
+    let variants: u64 = th_schema_test_member(t, props, "variants")
+    assert t[th_schema_test_member(t, variants, "minItems")].value == "1"
+    assert t[th_schema_test_member(t, variants, "maxItems")].value == "3"
+    let constraints: u64 = th_schema_test_member(t, variants, "allOf")
+    assert th_schema_test_count(t, constraints) == 3u64
+    let rule: u64 = constraints + 1u64
+    while rule < t[constraints].end {
+        assert t[th_schema_test_member(t, rule, "minContains")].value == "0"
+        assert t[th_schema_test_member(t, rule, "maxContains")].value == "1"
+        rule = t[rule].end
+    }
+    let defs: u64 = th_schema_test_member(t, 0u64, "\$defs")
+    let variant: u64 = th_schema_test_member(t, defs, "variant")
+    assert t[th_schema_test_member(t, variant, "additionalProperties")].value == "false"
+    assert th_schema_test_count(t, th_schema_test_member(t, variant, "oneOf")) == 3u64
+}
+
+test "theme schema exposes each field with only its own kind of alias and runtime bounds" {
+    let t: Vec<ThemeJsonToken> = th_schema_test_tape()
+    assert t.len() > 0u64
+    let defs: u64 = th_schema_test_member(t, 0u64, "\$defs")
+    let tokens: u64 = th_schema_test_member(t, defs, "tokens")
+    assert t[th_schema_test_member(t, tokens, "additionalProperties")].value == "false"
+    let props: u64 = th_schema_test_member(t, tokens, "properties")
+    let fields: Vec<ThemeField> = theme_fields()
+    let i: u64 = 0u64
+    while i < fields.len() {
+        let f: ThemeField = fields[i]
+        let prop: u64 = th_schema_test_member(t, props, f.key)
+        let union: u64 = th_schema_test_member(t, prop, "oneOf")
+        assert th_schema_test_count(t, union) == 2u64
+        let literal: u64 = union + 1u64
+        let alias: u64 = t[literal].end
+        let expected: str = "#/\$defs/"
+        expected.push(f.kind)
+        expected.push("Alias")
+        assert t[th_schema_test_member(t, alias, "\$ref")].value == expected
+        if f.kind == "integer" || f.kind == "font" {
+            let min_key: str = if f.kind == "font" { "minLength" } else { "minimum" }
+            let max_key: str = if f.kind == "font" { "maxLength" } else { "maximum" }
+            let low: str = ""
+            let high: str = ""
+            low.push_u64(f.min.to_u64())
+            high.push_u64(f.max.to_u64())
+            assert t[th_schema_test_member(t, literal, min_key)].value == low
+            assert t[th_schema_test_member(t, literal, max_key)].value == high
+        }
+        i = i + 1u64
+    }
+}
+
+test "theme schema alias choices cover every matching field exactly once" {
+    let t: Vec<ThemeJsonToken> = th_schema_test_tape()
+    assert t.len() > 0u64
+    let defs: u64 = th_schema_test_member(t, 0u64, "\$defs")
+    let fields: Vec<ThemeField> = theme_fields()
+    let i: u64 = 0u64
+    while i < fields.len() {
+        let f: ThemeField = fields[i]
+        let name: str = ""
+        name.push(f.kind)
+        name.push("Alias")
+        let group: u64 = th_schema_test_member(t, defs, name)
+        let options: u64 = th_schema_test_member(t, group, "enum")
+        let expected: str = "{"
+        expected.push(f.key)
+        expected.push("}")
+        let count: u64 = 0u64
+        let matches: u64 = 0u64
+        let j: u64 = 0u64
+        while j < fields.len() {
+            if fields[j].kind == f.kind { count = count + 1u64 }
+            j = j + 1u64
+        }
+        assert th_schema_test_count(t, options) == count
+        let p: u64 = options + 1u64
+        while p < t[options].end {
+            if t[p].value == expected { matches = matches + 1u64 }
+            p = t[p].end
+        }
+        assert matches == 1u64
+        i = i + 1u64
+    }
+}

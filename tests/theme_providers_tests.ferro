@@ -225,3 +225,12 @@ test "th_06_theme_patches_wcag_gated_and_density_safe_area_css" {
     assert ElevationScale.dark().md.contains("rgba(0,0,0")
     assert ElevationScale.light().md.contains("rgba(15,23,42")
 }
+
+test "patching a high contrast theme cannot lower the variant to AA" {
+    let aa: AccentThemePatch = AccentThemePatch.new(Rgb.new(220u8, 38u8, 38u8), Rgb.new(255u8, 255u8, 255u8))
+    let rejected: bool = match apply_theme_patch(HighContrastTheme.new(), aa) {
+        .Ok(_t) => false,
+        .Err(rep) => !rep.ok && rep.checks[5u64].required_x100 == 700u64,
+    }
+    assert rejected
+}

@@ -1,0 +1,132 @@
+namespace theme.tests;
+
+priv fn th_test_preferences(id: str, mode: ThemeMode) -> ThemePreferences {
+    ThemePreferences {
+        theme: id,
+        mode: mode,
+        density: DensityMode.Compact,
+        motion: MotionPreference.System,
+        revision: 1u64,
+    }
+}
+
+test "appearance chooses the most local complete preference and retains system intent" {
+    let absent: Option<ThemePreferences> = Option<ThemePreferences>.None
+    let global: Option<ThemePreferences> = Option<ThemePreferences>.Some(th_test_preferences("paper", ThemeMode.Light))
+    let app: Option<ThemePreferences> = Option<ThemePreferences>.Some(th_test_preferences("cobalt", ThemeMode.Dark))
+    let session: Option<ThemePreferences> = Option<ThemePreferences>.Some(th_test_preferences("ferro", ThemeMode.System))
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let defaults: ThemePreferences = select_theme_preferences(absent, absent, absent)
+    assert defaults.theme == "ferro" && defaults.mode == ThemeMode.System
+    assert density_mode_name(defaults.density) == "comfortable" && defaults.motion == MotionPreference.System
+    assert resolve_theme_snapshot(defaults, env).tokens.id == "ferro"
+    assert select_theme_preferences(absent, absent, global).theme == "paper"
+    assert select_theme_preferences(absent, app, global).theme == "cobalt"
+    let chosen: ThemePreferences = select_theme_preferences(session, app, global)
+    env.is_dark = false
+    let snapshot: ThemeSnapshot = resolve_theme_snapshot(chosen, env)
+    assert snapshot.preferences.mode == ThemeMode.System
+    assert snapshot.preferences.theme == "ferro" && snapshot.tokens.id == "ferro-light"
+    assert snapshot.mode == ThemeMode.Light
+}
+
+test "appearance resolves the dark and light pairs and reports missing themes" {
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let prefs: ThemePreferences = th_test_preferences("cobalt-light", ThemeMode.System)
+    assert resolve_theme_snapshot(prefs, env).tokens.id == "cobalt"
+    env.is_dark = false
+    assert resolve_theme_snapshot(prefs, env).tokens.id == "cobalt-light"
+    prefs.theme = "obsidian"
+    assert resolve_theme_snapshot(prefs, env).tokens.id == "paper"
+    prefs.theme = "paper"
+    prefs.mode = ThemeMode.Dark
+    assert resolve_theme_snapshot(prefs, env).tokens.id == "obsidian"
+    prefs.theme = "ferro-light"
+    assert resolve_theme_snapshot(prefs, env).tokens.id == "ferro"
+    prefs.theme = "missing"
+    prefs.mode = ThemeMode.Light
+    let fallback: ThemeSnapshot = resolve_theme_snapshot(prefs, env)
+    assert fallback.tokens.id == "ferro-light" && fallback.preferences.theme == "missing"
+    assert fallback.fallback == ThemeFallback.UnknownTheme
+}
+
+test "appearance enforces host accessibility and keeps safe areas local" {
+    let prefs: ThemePreferences = th_test_preferences("cobalt", ThemeMode.Light)
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.high_contrast = true
+    env.reduced_motion = true
+    env.safe_area = SafeAreaTokens.mobile()
+    prefs.motion = MotionPreference.Full
+    let forced: ThemeSnapshot = resolve_theme_snapshot(prefs, env)
+    assert forced.tokens.id == "high-contrast" && forced.mode == ThemeMode.HighContrast
+    assert forced.preferences.mode == ThemeMode.Light && forced.preferences.motion == MotionPreference.Full
+    assert forced.reduced_motion && forced.tokens.dur_fast_ms == 0u32
+    assert forced.tokens.dur_med_ms == 0u32 && forced.tokens.dur_slow_ms == 0u32
+    assert forced.safe_area.bottom == 34u32 && forced.density.control_height == 28u32
+    env.high_contrast = false
+    env.reduced_motion = false
+    let restored: ThemeSnapshot = resolve_theme_snapshot(prefs, env)
+    assert restored.tokens.id == "cobalt-light" && restored.tokens.dur_fast_ms > 0u32
+    prefs.mode = ThemeMode.HighContrast
+    prefs.motion = MotionPreference.Reduced
+    let explicit: ThemeSnapshot = resolve_theme_snapshot(prefs, env)
+    assert explicit.tokens.id == "high-contrast" && explicit.reduced_motion
+}
+
+test "appearance keeps authored tokens and invalidates same-id revisions and layout changes" {
+    let prefs: ThemePreferences = th_test_preferences("studio", ThemeMode.System)
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let tokens: ThemeTokens = resolve_theme_by_id("cobalt")
+    tokens.id = "studio"
+    let first: ThemeSnapshot = prepare_theme_snapshot(prefs, env, tokens, 9u64)
+    assert first.fallback == ThemeFallback.None && first.tokens.id == "studio"
+    assert !theme_snapshot_changed(first, prepare_theme_snapshot(prefs, env, tokens, 9u64))
+    let patch: RadiusThemePatch = RadiusThemePatch.new(6u32)
+    let changed: ThemeSnapshot = prepare_theme_snapshot(prefs, env, patch.patch_tokens(tokens), 10u64)
+    assert changed.tokens.atoms.button.radius_px == 6u32 && changed.content_revision == 10u64
+    assert theme_snapshot_changed(first, changed)
+    prefs.revision = 2u64
+    let updated: ThemeSnapshot = prepare_theme_snapshot(prefs, env, tokens, 9u64)
+    assert theme_snapshot_changed(first, updated)
+    env.safe_area = SafeAreaTokens.macos()
+    assert theme_snapshot_changed(updated, prepare_theme_snapshot(prefs, env, tokens, 9u64))
+    prefs.density = DensityMode.Touch
+    assert theme_snapshot_changed(updated, prepare_theme_snapshot(prefs, ThemeEnvironment.default(), tokens, 9u64))
+}
+
+test "appearance rejects a mismatched mode and a low-contrast package including an AA-only high-contrast variant" {
+    let prefs: ThemePreferences = th_test_preferences("studio", ThemeMode.Light)
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    tokens.id = "studio"
+    let wrong: ThemeSnapshot = prepare_theme_snapshot(prefs, env, tokens, 1u64)
+    assert wrong.fallback == ThemeFallback.VariantMismatch && wrong.tokens.id == "ferro-light"
+    env.high_contrast = true
+    let aa: ThemeSnapshot = prepare_theme_snapshot(prefs, env, tokens, 1u64)
+    assert aa.fallback == ThemeFallback.ContrastFailed && aa.tokens.id == "high-contrast"
+    env.high_contrast = false
+    prefs.mode = ThemeMode.Dark
+    tokens.text_primary = tokens.bg_canvas
+    let invalid: ThemeSnapshot = prepare_theme_snapshot(prefs, env, tokens, 1u64)
+    assert invalid.fallback == ThemeFallback.ContrastFailed && invalid.tokens.id == "ferro"
+}
+
+test "appearance wire values round trip and reject unknown settings" {
+    let hc: bool = match parse_theme_mode("high-contrast") {
+        .Some(mode) => theme_mode_name(mode) == "high-contrast",
+        .None => false,
+    }
+    let reduce: bool = match parse_motion_preference("reduced") {
+        .Some(motion) => motion_preference_name(motion) == "reduced",
+        .None => false,
+    }
+    let touch: bool = match parse_density_mode("touch") {
+        .Some(density) => density_mode_name(density) == "touch",
+        .None => false,
+    }
+    assert hc && reduce && touch
+    let bad_mode: bool = match parse_theme_mode("auto") { .Some(_v) => false, .None => true }
+    let bad_motion: bool = match parse_motion_preference("fast") { .Some(_v) => false, .None => true }
+    let bad_density: bool = match parse_density_mode("tiny") { .Some(_v) => false, .None => true }
+    assert bad_mode && bad_motion && bad_density
+}

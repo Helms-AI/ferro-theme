@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ferro theme package",
+  "description": "Run validate_theme_package_json to check aliases, byte limits and WCAG contrast before publishing.",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "contract_id", "id", "name", "version", "variants"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "contract_id": {"type": "string", "const": "@ferro/theme-schema@1"},
+    "id": {"type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "^(?! )(?!.* $)[^<>\\u0000-\\u001f\\u007f]+$"},
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)([.](0|[1-9][0-9]*)){2}$"},
+    "variants": {
+      "type": "array", "minItems": 1, "maxItems": 3,
+      "items": {"$ref": "#/$defs/variant"},
+      "allOf": [
+        {"contains": {"type": "object", "properties": {"mode": {"const": "dark"}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"type": "object", "properties": {"mode": {"const": "light"}}}, "minContains": 0, "maxContains": 1},
+        {"contains": {"type": "object", "properties": {"mode": {"const": "high-contrast"}}}, "minContains": 0, "maxContains": 1}
+      ]
+    }
+  },
+  "$defs": {
+    "variant": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "base", "tokens"],
+      "properties": {
+        "mode": {"type": "string"},
+        "base": {"type": "string"},
+        "tokens": {"$ref": "#/$defs/tokens"}
+      },
+      "oneOf": [
+        {"properties": {"mode": {"const": "dark"}, "base": {"enum": ["ferro", "obsidian", "cobalt"]}}},
+        {"properties": {"mode": {"const": "light"}, "base": {"enum": ["ferro-light", "paper", "cobalt-light"]}}},
+        {"properties": {"mode": {"const": "high-contrast"}, "base": {"enum": ["high-contrast"]}}}
+      ]
+    },
+    "colorAlias": {
+      "type": "string",
+      "enum": [
+        "{bg_canvas}", "{bg_rail}", "{bg_surface}", "{bg_elevated}",
+        "{border_row}", "{border_subtle}", "{border_strong}", "{text_primary}",
+        "{text_secondary}", "{text_muted}", "{accent}", "{accent_fg}",
+        "{accent_soft}", "{success}", "{success_soft}", "{danger}",
+        "{danger_soft}", "{info}", "{info_soft}", "{warning}",
+        "{warning_soft}", "{reason}", "{reason_soft}", "{signal}",
+        "{signal_node}", "{signal_soft}", "{focus_ring}", "{chart_series_1}",
+        "{chart_series_2}", "{chart_series_3}", "{chart_series_4}", "{chart_series_5}",
+        "{chart_series_6}", "{chart_series_7}", "{chart_series_8}", "{chart_grid}",
+        "{chart_axis}", "{chart_tick}", "{chart_tooltip_bg}", "{chart_tooltip_fg}",
+        "{chart_tooltip_border}", "{terminal_bg}", "{terminal_fg}", "{terminal_cursor}",
+        "{terminal_selection_bg}", "{terminal_ansi_red}", "{terminal_ansi_green}", "{terminal_ansi_yellow}",
+        "{terminal_ansi_blue}", "{terminal_ansi_magenta}", "{terminal_ansi_cyan}", "{terminal_ansi_muted}"
+      ]
+    },
+    "integerAlias": {
+      "type": "string",
+      "enum": [
+        "{radius_sm}", "{space_xs}", "{space_sm}", "{space_md}",
+        "{space_lg}", "{space_xl}", "{dur_fast_ms}", "{dur_med_ms}",
+        "{dur_slow_ms}", "{atom_button_radius_px}", "{atom_input_radius_px}", "{atom_badge_radius_px}"
+      ]
+    },
+    "fontAlias": {
+      "type": "string",
+      "enum": [
+        "{font_sans}", "{font_mono}", "{font_display}"
+      ]
+    },
+    "tokens": {
+      "description": "Omitted fields inherit from the base. Aliases refer to fields in this variant.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "bg_canvas": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "bg_rail": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "bg_surface": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "bg_elevated": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "border_row": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "border_subtle": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "border_strong": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "text_primary": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "text_secondary": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "text_muted": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "accent": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "accent_fg": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "accent_soft": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "success": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "success_soft": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "danger": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "danger_soft": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "info": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "info_soft": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "warning": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "warning_soft": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "reason": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "reason_soft": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "signal": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "signal_node": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "signal_soft": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "focus_ring": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "radius_sm": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 24}, {"$ref": "#/$defs/integerAlias"}]},
+        "space_xs": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 128}, {"$ref": "#/$defs/integerAlias"}]},
+        "space_sm": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 128}, {"$ref": "#/$defs/integerAlias"}]},
+        "space_md": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 128}, {"$ref": "#/$defs/integerAlias"}]},
+        "space_lg": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 128}, {"$ref": "#/$defs/integerAlias"}]},
+        "space_xl": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 128}, {"$ref": "#/$defs/integerAlias"}]},
+        "dur_fast_ms": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 5000}, {"$ref": "#/$defs/integerAlias"}]},
+        "dur_med_ms": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 5000}, {"$ref": "#/$defs/integerAlias"}]},
+        "dur_slow_ms": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 5000}, {"$ref": "#/$defs/integerAlias"}]},
+        "font_sans": {"oneOf": [{"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^(?=[A-Za-z0-9_ -]*[A-Za-z])[A-Za-z0-9_-](?:[A-Za-z0-9_ -]*[A-Za-z0-9_-])?$"}, {"$ref": "#/$defs/fontAlias"}]},
+        "font_mono": {"oneOf": [{"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^(?=[A-Za-z0-9_ -]*[A-Za-z])[A-Za-z0-9_-](?:[A-Za-z0-9_ -]*[A-Za-z0-9_-])?$"}, {"$ref": "#/$defs/fontAlias"}]},
+        "font_display": {"oneOf": [{"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^(?=[A-Za-z0-9_ -]*[A-Za-z])[A-Za-z0-9_-](?:[A-Za-z0-9_ -]*[A-Za-z0-9_-])?$"}, {"$ref": "#/$defs/fontAlias"}]},
+        "chart_series_1": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_series_2": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_series_3": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_series_4": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_series_5": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_series_6": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_series_7": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_series_8": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_grid": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_axis": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_tick": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_tooltip_bg": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_tooltip_fg": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "chart_tooltip_border": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_bg": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_fg": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_cursor": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_selection_bg": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_ansi_red": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_ansi_green": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_ansi_yellow": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_ansi_blue": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_ansi_magenta": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_ansi_cyan": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "terminal_ansi_muted": {"oneOf": [{"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, {"$ref": "#/$defs/colorAlias"}]},
+        "atom_button_radius_px": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 24}, {"$ref": "#/$defs/integerAlias"}]},
+        "atom_input_radius_px": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 24}, {"$ref": "#/$defs/integerAlias"}]},
+        "atom_badge_radius_px": {"oneOf": [{"type": "integer", "minimum": 0, "maximum": 24}, {"$ref": "#/$defs/integerAlias"}]}
+      }
+    }
+  }
+}

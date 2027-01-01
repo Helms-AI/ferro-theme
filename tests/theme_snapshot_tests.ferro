@@ -1,0 +1,92 @@
+namespace theme.tests;
+
+priv fn th_snapshot_tape(source: str) -> Vec<ThemeJsonToken> {
+    match scan_theme_json(source) {
+        .Ok(tokens) => tokens,
+        .Err(_msg) => Vec.new(),
+    }
+}
+
+priv fn th_snapshot_member(t: Vec<ThemeJsonToken>, parent: u64, key: str) -> ThemeJsonToken {
+    assert parent < t.len() && t[parent].kind == ThemeJsonKind.Object
+    let i: u64 = parent + 1u64
+    while i < t[parent].end {
+        if t[i].value == key { return t[i + 1u64] }
+        i = t[i + 1u64].end
+    }
+    assert false
+    t[parent]
+}
+
+test "native snapshots provide the resolved tokens and exact revisions in schema order" {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = "artist.ink"
+    prefs.density = DensityMode.Touch
+    prefs.revision = 18446744073709551615u64
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.is_dark = false
+    env.reduced_motion = true
+    let base: ThemeTokens = PaperTheme.new().tokens()
+    base.id = prefs.theme
+    base.name = "Ink \"Blue\" \\ Edition"
+    let snapshot: ThemeSnapshot = prepare_theme_snapshot(prefs, env, base, 73u64)
+    let raw: str = emit_theme_snapshot_json(snapshot)
+    assert raw == emit_theme_snapshot_json(snapshot)
+    let tape: Vec<ThemeJsonToken> = th_snapshot_tape(raw)
+    let fields: Vec<ThemeField> = theme_fields()
+    assert tape.len() == 21u64 + fields.len() * 2u64
+    assert th_snapshot_member(tape, 0u64, "schema_version").value == "1"
+    assert th_snapshot_member(tape, 0u64, "contract_id").value == "@ferro/theme@2"
+    assert th_snapshot_member(tape, 0u64, "id").value == "artist.ink"
+    assert th_snapshot_member(tape, 0u64, "name").value == base.name
+    assert th_snapshot_member(tape, 0u64, "mode").value == "light"
+    assert th_snapshot_member(tape, 0u64, "density").value == "touch"
+    assert th_snapshot_member(tape, 0u64, "reduced_motion").kind == ThemeJsonKind.Boolean
+    assert th_snapshot_member(tape, 0u64, "reduced_motion").value == "true"
+    assert th_snapshot_member(tape, 0u64, "revision").kind == ThemeJsonKind.Number
+    assert th_snapshot_member(tape, 0u64, "revision").value == "18446744073709551615"
+    assert th_snapshot_member(tape, 0u64, "content_revision").value == "73"
+    assert tape[19u64].value == "tokens"
+    let root: u64 = 20u64
+    let i: u64 = 0u64
+    while i < fields.len() {
+        let p: u64 = root + 1u64 + i * 2u64
+        assert tape[p].value == fields[i].key
+        let value: ThemeJsonToken = tape[p + 1u64]
+        if fields[i].kind == "integer" { assert value.kind == ThemeJsonKind.Number }
+        else { assert value.kind == ThemeJsonKind.String }
+        if fields[i].kind == "color" {
+            assert value.value.len() == 7u64 && value.value.byte(0u64) == 35u8
+        }
+        i = i + 1u64
+    }
+    assert th_snapshot_member(tape, root, "font_sans").value == base.font_sans
+    assert th_snapshot_member(tape, root, "font_mono").value == base.font_mono
+    assert th_snapshot_member(tape, root, "font_display").value == base.font_display
+    assert th_snapshot_member(tape, root, "dur_fast_ms").value == "0"
+    assert th_snapshot_member(tape, root, "terminal_cursor").value == rgb_to_hex(base.terminal.cursor)
+    assert th_snapshot_member(tape, root, "chart_series_8").value == rgb_to_hex(base.charts.series_8)
+}
+
+test "native snapshots omit unavailable package identity and report effective high contrast" {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = "private.missing"
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.high_contrast = true
+    let raw: str = emit_theme_snapshot_json(resolve_theme_snapshot(prefs, env))
+    assert !raw.contains("private.missing") && !raw.contains("safe_area") && !raw.contains("preferences")
+    let tape: Vec<ThemeJsonToken> = th_snapshot_tape(raw)
+    assert th_snapshot_member(tape, 0u64, "id").value == "high-contrast"
+    assert th_snapshot_member(tape, 0u64, "mode").value == "high-contrast"
+    assert th_snapshot_member(tape, 0u64, "reduced_motion").value == "false"
+}
+
+test "registry previews contain only the four resolved swatches" {
+    let t: ThemeTokens = CobaltLightTheme.new().tokens()
+    let tape: Vec<ThemeJsonToken> = th_snapshot_tape(emit_theme_preview_json(t))
+    assert tape.len() == 9u64
+    assert th_snapshot_member(tape, 0u64, "bg_canvas").value == rgb_to_hex(t.bg_canvas)
+    assert th_snapshot_member(tape, 0u64, "bg_surface").value == rgb_to_hex(t.bg_surface)
+    assert th_snapshot_member(tape, 0u64, "text_primary").value == rgb_to_hex(t.text_primary)
+    assert th_snapshot_member(tape, 0u64, "accent").value == rgb_to_hex(t.accent)
+}
