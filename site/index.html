@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-ui="ferro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ferro Theme: change one colour, and the rest follows</title>
+    <meta name="application-name" content="Ferro Theme" />
+    <meta name="description" content="Ferro Theme gives every Ferro app one set of colours, sizes and type. Seven themes, contrast checks built in, and output for web, design tools and terminal." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="image" href="/images/mould.avif" type="image/avif" media="(min-width: 601px)" />
+    <link rel="preload" as="image" href="/images/mould-tall.avif" type="image/avif" media="(max-width: 600px)" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="name" href="#main"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M6 6H58L52 22H6Z"/><path fill="var(--ui-accent)" d="M22 27H43L37 58H22Z"/></svg>Ferro Theme</a>
+      <nav aria-label="Page"><a href="#change">Try it</a><a href="#themes">Themes</a><a href="docs/install/">Docs</a></nav>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div class="words">
+          <h1><span>Pour one colour. </span><span>Ten places fill.</span></h1>
+          <p>Ferro Theme holds the colours, sizes and type of an app in one place. This page wears it too.</p>
+          <fieldset class="swatches"><legend>Theme</legend><label><input type="radio" name="theme" value="ferro" checked /><i style="--a:#0b0d12;--b:#dc2626"></i><span>Ferro</span></label><label><input type="radio" name="theme" value="ferro-light" /><i style="--a:#f8fafc;--b:#b91c1c"></i><span>Ferro Light</span></label><label><input type="radio" name="theme" value="obsidian" /><i style="--a:#0b0f17;--b:#38bdf8"></i><span>Obsidian</span></label><label><input type="radio" name="theme" value="paper" /><i style="--a:#f8fafc;--b:#1d4ed8"></i><span>Paper</span></label><label><input type="radio" name="theme" value="cobalt" /><i style="--a:#090d16;--b:#60a5fa"></i><span>Cobalt</span></label><label><input type="radio" name="theme" value="cobalt-light" /><i style="--a:#f3f8ff;--b:#1647ac"></i><span>Cobalt Light</span></label><label><input type="radio" name="theme" value="high-contrast" /><i style="--a:#000000;--b:#ffd400"></i><span>High Contrast</span></label></fieldset>
+          <p class="actions"><a class="button" href="#install">Add it to a project</a><a class="plain" href="#change">Try your own colour</a></p>
+        </div>
+        <figure class="scene mould" id="mould">
+          <picture class="night"><source media="(max-aspect-ratio: 1/1)" srcset="/images/tall-night.avif" type="image/avif" width="900" height="1600" /><img src="/images/wide-night.avif" width="1920" height="1080" fetchpriority="high" alt="A small worker on a step ladder pours glowing liquid into a funnel. It runs through pipes and fills ten shapes on a steel panel, such as a button, a chart and a progress bar. Its head is the Ferro Theme mark." /></picture>
+          <picture class="day"><source media="(max-aspect-ratio: 1/1)" srcset="/images/tall-day.avif" type="image/avif" width="900" height="1600" /><img src="/images/wide-day.avif" width="1920" height="1080" alt="" loading="lazy" /></picture>
+          <i class="tint"></i>
+        </figure>
+      </section>
+
+      <section id="change" class="change">
+        <div class="head"><h2>Now pour your own</h2><p>Pick any colour. The page takes it only if people can read the words on it.</p></div>
+        <div class="try">
+          <form class="controls" onsubmit="return false">
+            <div class="field"><label for="accent">Accent</label><span class="well"><input id="accent" type="color" value="#dc2626" /><code id="accent-hex">#dc2626</code></span></div>
+            <fieldset class="two"><legend>Words on it</legend><label><input type="radio" name="label" value="#ffffff" checked /><span>White</span></label><label><input type="radio" name="label" value="#0b0d12" /><span>Black</span></label></fieldset>
+            <p id="verdict" role="status" data-accepted="true">This is the theme as it ships.</p>
+            <button id="bad" type="button">Try white on yellow</button>
+          </form>
+          <div class="places">
+            <div class="sample" role="img" aria-label="A small bakery app. The accent shows in ten numbered places, listed below.">
+              <div class="tab"><b>3</b></div>
+              <div class="rows"><span>Monday</span><span class="on">Friday <b>2</b></span><span>Saturday</span><span>Sunday</span></div>
+              <div class="split"><b>5</b></div>
+              <div class="work">
+                <div class="chart"><div class="bars"><i style="height:38%"></i><i style="height:52%"></i><i style="height:46%"></i><i style="height:64%"></i><i style="height:92%"></i><i style="height:70%"></i><i style="height:30%"></i></div><b>6</b></div>
+                <div class="oven"><span>Oven two</span><i><em></em></i><b>4</b></div>
+                <div class="order"><span class="input">Rye, 12 loaves</span><b>7</b><span class="go">Bake</span><b>1</b></div>
+              </div>
+              <div class="term"><b class="dock">10</b><p>$ bake <mark>rye</mark> <b>9</b></p><p>12 loaves at 06:40<u></u> <b>8</b></p></div>
+            </div>
+            <ol class="names"><li><span>Main button</span><code>accent</code></li><li><span>Chosen row</span><code>accent-soft</code></li><li><span>Edge of the open tab</span><code>edgetab-edge</code></li><li><span>Progress</span><code>reserve-fill</code></li><li><span>Divider you drag</span><code>splitter-active</code></li><li><span>First line of a chart</span><code>chart-s1</code></li><li><span>Field with focus</span><code>focus-ring</code></li><li><span>Terminal cursor</span><code>term-cursor</code></li><li><span>Selected text</span><code>term-selection</code></li><li><span>Edge of the terminal</span><code>term-dock-edge</code></li></ol>
+          </div>
+        </div>
+        <details class="checks"><summary>See every contrast check</summary><ul id="checks"></ul></details>
+      </section>
+
+      <section id="themes" class="themes" data-fixed>
+        <div class="head"><h2>Seven to start from</h2><p>Each one passes the same checks. High Contrast passes at the strictest level, 7 to 1.</p></div>
+        <div class="plates">
+          <picture class="dim"><source media="(max-width: 820px)" srcset="/images/plates-tall.avif" /><img src="/images/plates.avif" width="1664" height="936" alt="Seven brushed metal plates in a dark room, one for each theme, each with an edge in its accent colour." loading="lazy" /></picture>
+          <picture class="lit" aria-hidden="true"><source media="(max-width: 820px)" srcset="/images/plates-tall.avif" /><img src="/images/plates.avif" width="1664" height="936" alt="" loading="lazy" /></picture>
+        </div>
+        <fieldset class="under"><legend>Theme</legend><label><input type="radio" name="theme-plate" value="ferro" checked /><i style="--a:#0b0d12;--b:#dc2626"></i><span>Ferro</span></label><label><input type="radio" name="theme-plate" value="ferro-light" /><i style="--a:#f8fafc;--b:#b91c1c"></i><span>Ferro Light</span></label><label><input type="radio" name="theme-plate" value="obsidian" /><i style="--a:#0b0f17;--b:#38bdf8"></i><span>Obsidian</span></label><label><input type="radio" name="theme-plate" value="paper" /><i style="--a:#f8fafc;--b:#1d4ed8"></i><span>Paper</span></label><label><input type="radio" name="theme-plate" value="cobalt" /><i style="--a:#090d16;--b:#60a5fa"></i><span>Cobalt</span></label><label><input type="radio" name="theme-plate" value="cobalt-light" /><i style="--a:#f3f8ff;--b:#1647ac"></i><span>Cobalt Light</span></label><label><input type="radio" name="theme-plate" value="high-contrast" /><i style="--a:#000000;--b:#ffd400"></i><span>High Contrast</span></label></fieldset>
+      </section>
+
+      <section class="values" id="field">
+        <div class="head"><h2>160 values, one of them yours</h2><p>Each tile is one value of the theme you’re wearing. The outlined ten follow the accent.</p></div>
+        <div class="tiles" aria-hidden="true"></div>
+        <p class="foot"><span class="named" aria-hidden="true">Point at a tile to read it.</span><a href="docs/values/">Read all 160 as a list</a></p>
+      </section>
+
+      <section class="output" id="output">
+        <div class="head"><h2>One theme, three outputs</h2><p>This band is your accent. A website, a design tool and a terminal all get it too.</p></div>
+        <div class="paper">
+          <fieldset class="two"><legend>Output</legend><label><input type="radio" name="form" value="css" checked /><span>CSS</span></label><label><input type="radio" name="form" value="tokens" /><span>Design tokens</span></label><label><input type="radio" name="form" value="terminal" /><span>Terminal</span></label></fieldset>
+          <div class="code"><pre tabindex="0" aria-label="The theme you are wearing, as the engine writes it"><code></code></pre><button type="button" data-copy>Copy</button></div>
+        </div>
+      </section>
+
+      <section id="sizes" class="density">
+        <figure class="scene crew">
+          <picture class="night"><img src="/images/sizes-night.avif" width="1920" height="1080" loading="lazy" alt="Three workers, small, middle and big. Each holds up a blank button of its own size." /></picture>
+          <picture class="day"><img src="/images/sizes-day.avif" width="1920" height="1080" loading="lazy" alt="" /></picture>
+          <i class="tint"></i>
+        </figure>
+        <div class="head"><h2>Three sizes of control</h2><p>Shown at their real size. Choose one for the whole app.</p></div>
+        <ul>
+          <li><div class="form" role="img" aria-label="A field and two buttons, 28 pixels high" style="--h:28px;--x:10px;--f:13px"><span>Loaf</span><i>Rye, 800 g</i><span>How many</span><i>12</i><p><b>Save order</b><em>Cancel</em></p></div><strong>Compact</strong><span>28 pixels, for dense desktop tools</span></li>
+          <li><div class="form" role="img" aria-label="A field and two buttons, 34 pixels high" style="--h:34px;--x:12px;--f:14px"><span>Loaf</span><i>Rye, 800 g</i><span>How many</span><i>12</i><p><b>Save order</b><em>Cancel</em></p></div><strong>Comfortable</strong><span>34 pixels, the normal choice</span></li>
+          <li><div class="form" role="img" aria-label="A field and two buttons, 40 pixels high" style="--h:40px;--x:16px;--f:15px"><span>Loaf</span><i>Rye, 800 g</i><span>How many</span><i>12</i><p><b>Save order</b><em>Cancel</em></p></div><strong>Touch</strong><span>40 pixels, for fingers</span></li>
+        </ul>
+      </section>
+
+      <section id="install" class="end">
+        <h2>Add it to a project</h2>
+        <p>Run this beside your <code>package.ferro</code>. You need Ferro 0.5.2. <a href="docs/install/#get-ferro">Get Ferro</a></p>
+        <div class="code line"><pre tabindex="0"><code>ferro pkg add github:Helms-AI/ferro-theme@v0.3.1 --name theme</code></pre><button type="button" data-copy>Copy</button></div>
+        <nav class="next" aria-label="Documentation">
+          <a href="docs/first-theme/"><strong>Your first theme</strong>From an empty folder to a styled page.</a>
+          <a href="docs/accent/"><strong>Use your brand colour</strong>And what to do when it’s refused.</a>
+          <a href="docs/own-theme/"><strong>Make a whole theme</strong>Start from one of the seven.</a>
+          <a href="docs/contrast/"><strong>Contrast checks</strong>What the twelve look at, and what they miss.</a>
+        </nav>
+      </section>
+    </main>
+    <footer><p>Ferro Theme is made by Helms AI.</p><p><a href="https://github.com/Helms-AI/ferro-theme">Source</a><a href="docs/limits/">Known limits</a><a href="https://ferro.helms.ai">More from Ferro</a></p></footer>
+  </body>
+</html>
