@@ -1,0 +1,126 @@
+namespace theme.tests;
+
+priv fn th_test_pack(variants: str) -> str {
+    let src: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"midnight\",\"name\":\"Midnight\",\"version\":\"1.0.0\",\"variants\":["
+    src.push(variants)
+    src.push("]}")
+    src
+}
+
+priv fn th_test_variant(values: str) -> str {
+    let out: str = "{\"base\":\"ferro\",\"mode\":\"dark\",\"tokens\":{"
+    out.push(values)
+    out.push("}}")
+    out
+}
+
+priv fn th_test_valid_package(src: str) -> bool {
+    match validate_theme_package_json(src) {
+        .Ok(p) => p.variants.len() > 0u64,
+        .Err(_msg) => false,
+    }
+}
+
+test "published dark variant preserves aliases and cascades to charts, terminal, atoms and exports" {
+    let src: str = th_test_pack(th_test_variant("\"accent\":\"{focus_ring}\",\"accent_fg\":\"#ffffff\",\"radius_sm\":6,\"focus_ring\":\"#1d4ed8\""))
+    let ok: bool = match validate_theme_package_json(src) {
+        .Err(_msg) => false,
+        .Ok(p) => {
+            let t: ThemeTokens = p.variants[0u64].tokens
+            let exported: str = emit_theme_css_vars(t)
+            p.id == "midnight" && p.version == "1.0.0" && t.id == p.id && t.name == "Midnight"
+                && t.atoms.button.radius_px == 6u32 && rgb_to_hex(t.charts.series_1) == "#1d4ed8"
+                && rgb_eq(t.accent, t.terminal.cursor) && exported.contains("--ui-accent: #1d4ed8")
+                && export_theme_dtcg_json(t).contains("#1d4ed8")
+                && th_test_valid_package(export_theme_package_json(p))
+                && export_theme_package_json(p).contains("{focus_ring}")
+        },
+    }
+    assert ok
+}
+
+test "every mode is validated including non-selected high contrast and AA-only patches" {
+    let dark: str = th_test_variant("")
+    let both: str = th_test_variant("")
+    both.push(",{\"mode\":\"light\",\"base\":\"paper\",\"tokens\":{}},{\"mode\":\"high-contrast\",\"base\":\"high-contrast\",\"tokens\":{}}")
+    assert th_test_valid_package(th_test_pack(both))
+    dark.push(",{\"mode\":\"high-contrast\",\"base\":\"high-contrast\",\"tokens\":{\"accent\":\"#dc2626\",\"accent_fg\":\"#ffffff\"}}")
+    assert !th_test_valid_package(th_test_pack(dark))
+    let bad: str = th_test_pack(th_test_variant("\"text_primary\":\"#0b0d12\""))
+    assert !th_test_valid_package(bad)
+    assert !th_test_valid_package(th_test_pack("{\"mode\":\"light\",\"base\":\"ferro\",\"tokens\":{}}"))
+    assert !th_test_valid_package(th_test_pack("{\"mode\":\"dark\",\"base\":\"ghost\",\"tokens\":{}}"))
+    let dup: str = th_test_variant("")
+    dup.push(",")
+    dup.push(th_test_variant(""))
+    assert !th_test_valid_package(th_test_pack(dup))
+}
+
+test "published packages reject cycles, missing fields, executable content and wrong JSON types" {
+    assert !th_test_valid_package(th_test_pack(""))
+    assert !th_test_valid_package(th_test_pack("null"))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"accent\":\"{accent}\"")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"accent\":\"{focus_ring}\",\"focus_ring\":\"{accent}\"")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"accent\":\"{missing}\"")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"accent\":\"{radius_sm}\",\"radius_sm\":4")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"radius_sm\":\"4\"")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"radius_sm\":4.5")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"accent\":null")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"onload\":\"alert()\"")))
+    assert !th_test_valid_package(th_test_pack(th_test_variant("\"font_sans\":\"url(remote)\"")))
+    assert !th_test_valid_package(th_test_pack("{\"mode\":\"dark\",\"base\":\"ferro\",\"tokens\":{},\"script\":1}"))
+}
+
+test "theme identity and metadata are strict independently of member order" {
+    let variants: str = "\"variants\":[{\"mode\":\"dark\",\"tokens\":{},\"base\":\"obsidian\"}],\"contract_id\":\"@ferro/theme-schema@1\""
+    assert th_test_valid_package("{\"name\":\"Dusk\",\"version\":\"1.2.3\",\"schema_version\":1,\"id\":\"dusk-2\",${variants}}")
+    assert !th_test_valid_package("{\"name\":\"Dusk\",\"version\":\"01.2.3\",\"schema_version\":1,\"id\":\"dusk\",${variants}}")
+    assert !th_test_valid_package("{\"name\":\"Dusk\",\"version\":\"1.2.3\",\"schema_version\":2,\"id\":\"dusk\",${variants}}")
+    assert !th_test_valid_package("{\"name\":\"Dusk\",\"version\":\"1.2.3\",\"schema_version\":1,\"id\":\"../dusk\",${variants}}")
+    assert !th_test_valid_package("{\"name\":\"Dusk\",\"version\":\"1.2.3\",\"schema_version\":1,\"id\":\"dusk\",\"url\":\"remote\",${variants}}")
+}
+
+test "installed themes bind to the requested publisher and preserve system intent" {
+    let dark: str = th_test_variant("\"accent\":\"#1d4ed8\",\"accent_fg\":\"#ffffff\"")
+    let src: str = th_test_pack(dark)
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = "ada.midnight"
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let ok: bool = match validate_theme_package_json(src) {
+        .Err(_err) => false,
+        .Ok(p) => {
+            let chosen: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, "ada", p, 7u64)
+            let other: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, "eve", p, 8u64)
+            env.high_contrast = true
+            let forced: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, "ada", p, 9u64)
+            env.high_contrast = false
+            env.is_dark = false
+            let light: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, "ada", p, 10u64)
+            chosen.tokens.id == "ada.midnight" && chosen.content_revision == 7u64
+                && rgb_to_hex(chosen.tokens.terminal.cursor) == "#1d4ed8"
+                && other.fallback == ThemeFallback.UnknownTheme && other.tokens.id == "ferro"
+                && forced.preferences.mode == ThemeMode.System && forced.tokens.id == "high-contrast"
+                && forced.fallback == ThemeFallback.VariantMismatch
+                && light.tokens.id == "ferro-light" && light.fallback == ThemeFallback.VariantMismatch
+                && p.variants[0u64].tokens.id == "midnight"
+        },
+    }
+    assert ok
+}
+
+test "portable names count Unicode characters rather than UTF-8 bytes" {
+    let label: str = ""
+    while label.len() < 160u64 { label.push("é") }
+    let src: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"evening\",\"name\":\"${label}\",\"version\":\"2.0.0\",\"variants\":[{\"mode\":\"dark\",\"base\":\"ferro\",\"tokens\":{}}]}"
+    assert th_test_valid_package(src)
+}
+
+test "preview emission is gated on the validation of all variants" {
+    let dark: str = th_test_variant("\"accent\":\"#1D4ED8\",\"accent_fg\":\"#FFFFFF\"")
+    let preview: str = validated_theme_preview_json(th_test_pack(dark))
+    assert preview.contains("\"accent\":\"#1d4ed8\"")
+    assert !preview.contains("author") && !preview.contains("Midnight")
+    dark.push(",{\"base\":\"paper\",\"mode\":\"light\",\"tokens\":{\"text_primary\":\"#ffffff\"}}")
+    assert validated_theme_preview_json(th_test_pack(dark)) == ""
+    assert validated_theme_preview_json("null") == ""
+}

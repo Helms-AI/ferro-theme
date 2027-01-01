@@ -1,0 +1,61 @@
+// Native hosts consume the resolved appearance, including accessibility overrides.
+namespace theme;
+
+priv fn th_snapshot_key(mut members: str, key: str) {
+    if members.len() > 0u64 { members.push(",") }
+    th_pack_quote(mut members, key)
+    members.push(":")
+}
+
+/// Keep the effective identity separate from the user's requested preference.
+/// No local safe area, preference history or source package crosses this boundary.
+@noinline
+pub fn emit_theme_snapshot_json(snapshot: ThemeSnapshot) -> str {
+    let out: str = "{\"schema_version\":1,\"contract_id\":"
+    th_pack_quote(mut out, theme_contract_id())
+    out.push(",\"id\":")
+    th_pack_quote(mut out, snapshot.tokens.id)
+    out.push(",\"name\":")
+    th_pack_quote(mut out, snapshot.tokens.name)
+    out.push(",\"mode\":")
+    th_pack_quote(mut out, theme_mode_name(snapshot.mode))
+    out.push(",\"density\":")
+    th_pack_quote(mut out, density_mode_name(snapshot.density.mode))
+    out.push(",\"reduced_motion\":")
+    out.push(if snapshot.reduced_motion { "true" } else { "false" })
+    out.push(",\"revision\":")
+    out.push_u64(snapshot.preferences.revision)
+    out.push(",\"content_revision\":")
+    out.push_u64(snapshot.content_revision)
+    out.push(",\"tokens\":{")
+    let bindings: ThemeBindings = th_bindings(ThemeBindingMode.Emit)
+    let tokens: ThemeTokens = snapshot.tokens
+    th_bind_fields(mut bindings, mut tokens)
+    out.push(bindings.json)
+    out.push("}}")
+    out
+}
+
+/// A registry can render a swatch without loading an entire native snapshot.
+pub fn emit_theme_preview_json(t: ThemeTokens) -> str {
+    let out: str = "{\"bg_canvas\":"
+    th_pack_quote(mut out, rgb_to_hex(t.bg_canvas))
+    out.push(",\"bg_surface\":")
+    th_pack_quote(mut out, rgb_to_hex(t.bg_surface))
+    out.push(",\"text_primary\":")
+    th_pack_quote(mut out, rgb_to_hex(t.text_primary))
+    out.push(",\"accent\":")
+    th_pack_quote(mut out, rgb_to_hex(t.accent))
+    out.push("}")
+    out
+}
+
+/// Single-call bridge for bounded WebAssembly hosts. An empty result rejects
+/// the entire package. Use validate_theme_package_json for detailed errors.
+@noinline
+pub fn validated_theme_preview_json(source: str) -> str {
+    match validate_theme_package_json(source) {
+        .Ok(p) => emit_theme_preview_json(p.variants[0u64].tokens),
+        .Err(_reason) => "",
+    }
+}
