@@ -42,7 +42,7 @@ steps:
     human_pin: false
     shipped_evidence: []
     github:
-      issue: null
+      issue: 12
       pr: null
       milestone: null
       discussion: null
@@ -77,7 +77,7 @@ steps:
     human_pin: false
     shipped_evidence: []
     github:
-      issue: null
+      issue: 13
       pr: null
       milestone: null
       discussion: null

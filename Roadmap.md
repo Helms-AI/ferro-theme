@@ -43,6 +43,8 @@ flowchart LR
     rm_001 ==> rm_002
     rm_002 ==> NS_1
     rm_002 ==> NS_2
+    click rm_001 "https://github.com/Helms-AI/ferro-theme/issues/12" "Open Issue #12"
+    click rm_002 "https://github.com/Helms-AI/ferro-theme/issues/13" "Open Issue #13"
 ```
 
 ## Impact vs. Effort Matrix
@@ -66,8 +68,8 @@ quadrantChart
 
 | ID | Step | Tier | Status | Effort / Impact | Risk | Depends On | GitHub | Pin |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- | :--- | :---: |
-| `rm-001` | **Verify portable themes from editor to installation** | `▲ very-important` | `▶ in-progress` | `M` / `Medium` | `Low` | — | — | — |
-| `rm-002` | **Verify accessible snapshots in application hosts** | `▲ very-important` | `▶ in-progress` | `M` / `Medium` | `Low` | `rm-001` | — | — |
+| `rm-001` | **Verify portable themes from editor to installation** | `▲ very-important` | `▶ in-progress` | `M` / `Medium` | `Low` | — | [#12](https://github.com/Helms-AI/ferro-theme/issues/12) | — |
+| `rm-002` | **Verify accessible snapshots in application hosts** | `▲ very-important` | `▶ in-progress` | `M` / `Medium` | `Low` | `rm-001` | [#13](https://github.com/Helms-AI/ferro-theme/issues/13) | — |
 
 <details>
 <summary><strong><code>rm-001</code> — Verify portable themes from editor to installation</strong> (very-important · in-progress · consensus: <code>unreviewed</code>)</summary>
