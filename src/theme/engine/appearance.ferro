@@ -175,11 +175,7 @@ priv fn th_check_variant(mode: ThemeMode, tokens: ThemeTokens) -> ThemeFallback 
         return ThemeFallback.VariantMismatch
     }
     let provider: PatchedThemeProvider = PatchedThemeProvider { inner: tokens }
-    let report: ThemeTckReport = if mode == ThemeMode.HighContrast {
-        run_theme_tck_aaa(provider)
-    } else {
-        run_theme_tck(provider)
-    }
+    let report: ThemeTckReport = run_theme_variant_tck(provider, mode)
     if report.ok { ThemeFallback.None } else { ThemeFallback.ContrastFailed }
 }
 

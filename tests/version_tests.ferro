@@ -2,6 +2,6 @@
 namespace theme.tests;
 
 test "th_00_version_and_contract_id" {
-    assert theme_version() == "0.4.0"
+    assert theme_version() == "0.5.0"
     assert theme_contract_id() == "@ferro/theme@2"
 }

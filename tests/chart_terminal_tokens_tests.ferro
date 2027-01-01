@@ -69,3 +69,22 @@ test "th_11_truecolor_ansi_for_charts_and_terminals" {
         i = i + 1u64
     }
 }
+
+test "chart tones preserve authored series overrides independently of UI colors" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    t.charts.series_1 = t.bg_rail
+    t.charts.series_2 = t.accent
+    t.charts.series_3 = t.info
+    t.charts.series_4 = t.success
+    t.charts.series_5 = t.warning
+    t.charts.series_6 = t.signal
+    t.charts.tick = t.text_primary
+    assert chart_tone_truecolor_ansi(t, "accent") == chart_series_truecolor_ansi(t, 0u64)
+    assert chart_tone_truecolor_ansi(t, "info") == chart_series_truecolor_ansi(t, 1u64)
+    assert chart_tone_truecolor_ansi(t, "success") == chart_series_truecolor_ansi(t, 2u64)
+    assert chart_tone_truecolor_ansi(t, "warning") == chart_series_truecolor_ansi(t, 3u64)
+    assert chart_tone_truecolor_ansi(t, "signal") == chart_series_truecolor_ansi(t, 4u64)
+    assert chart_tone_truecolor_ansi(t, "danger") == chart_series_truecolor_ansi(t, 5u64)
+    assert chart_tone_truecolor_ansi(t, "muted") == ansi_fg(t.charts.tick)
+    assert ui_accent_ansi(t) != chart_tone_truecolor_ansi(t, "accent")
+}

@@ -15,13 +15,13 @@ pub fn chart_series_truecolor_ansi(t: ThemeTokens, series_idx: u64) -> str {
 
 @noinline
 pub fn chart_tone_truecolor_ansi(t: ThemeTokens, tone_name: str) -> str {
-    if tone_name == "accent" { return ansi_fg(t.accent) }
-    if tone_name == "info" { return ansi_fg(t.info) }
-    if tone_name == "success" { return ansi_fg(t.success) }
-    if tone_name == "warning" { return ansi_fg(t.warning) }
-    if tone_name == "danger" { return ansi_fg(t.danger) }
-    if tone_name == "muted" { return ansi_fg(t.text_muted) }
-    if tone_name == "signal" { return ansi_fg(t.signal) }
+    if tone_name == "accent" { return ansi_fg(t.charts.series_1) }
+    if tone_name == "info" { return ansi_fg(t.charts.series_2) }
+    if tone_name == "success" { return ansi_fg(t.charts.series_3) }
+    if tone_name == "warning" { return ansi_fg(t.charts.series_4) }
+    if tone_name == "danger" { return ansi_fg(t.charts.series_6) }
+    if tone_name == "muted" { return ansi_fg(t.charts.tick) }
+    if tone_name == "signal" { return ansi_fg(t.charts.series_5) }
     if tone_name == "reason" { return ansi_fg(t.reason) }
     ansi_fg(t.text_primary)
 }

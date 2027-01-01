@@ -188,7 +188,7 @@ priv fn th_pack_variant(tape: Vec<ThemeJsonToken>, pos: u64, id: str, name: str)
     tokens.id = id
     tokens.name = name
     let provider: PatchedThemeProvider = PatchedThemeProvider { inner: tokens }
-    let report: ThemeTckReport = if mode == ThemeMode.HighContrast { run_theme_tck_aaa(provider) } else { run_theme_tck(provider) }
+    let report: ThemeTckReport = run_theme_variant_tck(provider, mode)
     if !report.ok {
         let i: u64 = 0u64
         while i < report.checks.len() {
