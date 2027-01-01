@@ -3,14 +3,14 @@
   "resolvedOrder": [
     "ferro-hub"
   ],
-  "pulledAt": "2026-12-31T03:26:42.614Z",
+  "pulledAt": "2027-01-01T00:40:22.581Z",
   "hubs": {
     "ferro-hub": {
       "direct": true,
       "via": [],
       "parents": [],
       "remote": "github:Helms-AI/ferro-rulebook-hub",
-      "commit": "ec32dff3a8961b241e56074d738c3e4c9989a0d4",
+      "commit": "30c410391d7bda853ca8e72207afbe68fc3bc362",
       "packs": [
         "base",
         "ui"
@@ -23,6 +23,14 @@
     }
   },
   "files": {
+    "hub/ferro-hub/global/blood-parity-first.md": {
+      "hub": "ferro-hub",
+      "source": "rules/global/blood-parity-first.md",
+      "kind": "rule",
+      "sha256": "8b2326c6c27b5c5f58db1bff6305698004e03ea017654b115b90d6d53f59a5fd",
+      "locked": true,
+      "viaHubs": []
+    },
     "hub/ferro-hub/global/centralized-workflows.md": {
       "hub": "ferro-hub",
       "source": "rules/global/centralized-workflows.md",
@@ -69,6 +77,14 @@
       "kind": "rule",
       "sha256": "e4091e910837eb8a41a812435df0a2755d1a90b05bc44643c8929de825f81ad6",
       "locked": false,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/global/package-naming-taxonomy.md": {
+      "hub": "ferro-hub",
+      "source": "rules/global/package-naming-taxonomy.md",
+      "kind": "rule",
+      "sha256": "7031080e1bbf7b3899027e15d28b576d718c51bb8ff4b23f03ef9583bc263027",
+      "locked": true,
       "viaHubs": []
     },
     "hub/ferro-hub/global/pure-ferro-patterns.md": {
@@ -155,7 +171,7 @@
       "hub": "ferro-hub",
       "source": "rules/workflows/new-ferro-repo.md",
       "kind": "rule",
-      "sha256": "df504817db541093bd1f11d89b3584f353b30d19deb3f0850b49de66902e7211",
+      "sha256": "0002186d4868c642f1d1f1e96180e660d40fbf569d32b29db469e9e3d203e890",
       "locked": false,
       "viaHubs": []
     }
