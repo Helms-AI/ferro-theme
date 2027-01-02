@@ -53,4 +53,6 @@ Your theme works wherever a built-in one does:
 let css: str = emit_theme_css_vars(HarbourTheme { tag: 1u8 }.tokens())
 ```
 
+For shadows, larger corners, code colours and more, [add a style file](style).
+
 `resolve_theme_by_id` only knows the seven built-in names, so call your own type directly.

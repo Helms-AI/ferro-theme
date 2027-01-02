@@ -1,0 +1,174 @@
+namespace theme.tests;
+
+priv fn th_style_src(variants: str) -> str {
+    let out: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"ink\",\"version\":\"1.2.0\",\"variants\":["
+    out.push(variants)
+    out.push("]}")
+    out
+}
+
+priv fn th_style_dark(tokens: str) -> str {
+    th_style_src("{\"mode\":\"dark\",\"tokens\":{${tokens}}}")
+}
+
+priv fn th_style_error(src: str) -> str {
+    match validate_theme_style_json(src) {
+        .Ok(_s) => "accepted",
+        .Err(e) => e,
+    }
+}
+
+test "a style file keeps its identity, its variants and its aliases on export" {
+    let src: str = th_style_src("{\"mode\":\"light\",\"tokens\":{\"shadow_color\":\"#3b2a14\",\"shadow_strength\":14,\"link\":\"{accent}\",\"label_weight\":\"{heading_weight}\",\"heading_weight\":600}},{\"mode\":\"dark\",\"tokens\":{}}")
+    match validate_theme_style_json(src) {
+        .Ok(s) => {
+            assert s.id == "ink" && s.version == "1.2.0" && s.variants.len() == 2u64
+            assert s.variants[0u64].mode == ThemeMode.Light && s.variants[0u64].assignments.len() == 5u64
+            assert export_theme_style_json(s) == src
+        },
+        .Err(_e) => { assert false },
+    }
+}
+
+test "every style token is optional and accepts a value at both of its bounds" {
+    let fields: Vec<ThemeField> = theme_style_fields()
+    let i: u64 = 0u64
+    while i < fields.len() {
+        let f: ThemeField = fields[i]
+        let key: str = f.key
+        if f.kind == "color" {
+            assert th_style_error(th_style_dark("\"${key}\":\"#12aBcD\"")) == "accepted"
+            assert th_style_error(th_style_dark("\"${key}\":\"#12345\"")) == "expected #rrggbb for ${key}"
+            assert th_style_error(th_style_dark("\"${key}\":7")) == "Wrong type or length for ${key}"
+        } else if f.kind == "choice" {
+            let options: Vec<str> = theme_style_choices(key)
+            assert options.len() >= 2u64
+            let j: u64 = 0u64
+            while j < options.len() {
+                let option: str = options[j]
+                assert th_style_error(th_style_dark("\"${key}\":\"${option}\"")) == "accepted"
+                j = j + 1u64
+            }
+            assert th_style_error(th_style_dark("\"${key}\":\"loud\"")) == "expected a listed choice for ${key}"
+            assert th_style_error(th_style_dark("\"${key}\":1")) == "Wrong type or length for ${key}"
+        } else if f.kind == "curve" {
+            assert th_style_error(th_style_dark("\"${key}\":\"cubic-bezier(0.34, 1.56, 0.64, 1)\"")) == "accepted"
+            assert th_style_error(th_style_dark("\"${key}\":4")) == "Wrong type or length for ${key}"
+        } else {
+            let low: str = ""
+            let high: str = ""
+            let over: str = ""
+            low.push_u64(f.min.to_u64())
+            high.push_u64(f.max.to_u64())
+            over.push_u64(f.max.to_u64() + (if f.kind == "weight" { 100u64 } else { 1u64 }))
+            assert th_style_error(th_style_dark("\"${key}\":${low}")) == "accepted"
+            assert th_style_error(th_style_dark("\"${key}\":${high}")) == "accepted"
+            assert th_style_error(th_style_dark("\"${key}\":${over}")) == "expected an integer in range for ${key}"
+            if f.min > 0u32 {
+                let under: str = ""
+                under.push_u64(f.min.to_u64() - 1u64)
+                assert th_style_error(th_style_dark("\"${key}\":${under}")) == "expected an integer in range for ${key}"
+            }
+            assert th_style_error(th_style_dark("\"${key}\":\"${low}\"")) == "Wrong type or length for ${key}"
+        }
+        i = i + 1u64
+    }
+}
+
+test "numbers outside the integer grammar are out of range" {
+    assert th_style_error(th_style_dark("\"radius_md\":-1")) == "expected an integer in range for radius_md"
+    assert th_style_error(th_style_dark("\"radius_md\":1.5")) == "expected an integer in range for radius_md"
+    assert th_style_error(th_style_dark("\"radius_md\":1e1")) == "expected an integer in range for radius_md"
+    assert th_style_error(th_style_dark("\"radius_md\":99999999999999999999")) == "expected an integer in range for radius_md"
+    assert th_style_error(th_style_dark("\"heading_weight\":650")) == "expected an integer in range for heading_weight"
+    assert th_style_error(th_style_dark("\"radius_md\":true")) == "Wrong type or length for radius_md"
+}
+
+test "a curve never carries other text into a stylesheet" {
+    let bad: Vec<str> = Vec.new()
+    bad.push("ease-in")
+    bad.push("")
+    bad.push("cubic-bezier(0,0,1)")
+    bad.push("cubic-bezier(0,0,1,1,1)")
+    bad.push("cubic-bezier(1.001,0,0,1)")
+    bad.push("cubic-bezier(-0.1,0,0,1)")
+    bad.push("cubic-bezier(0,-1.001,0,1)")
+    bad.push("cubic-bezier(0,0,0,2.001)")
+    bad.push("cubic-bezier(0,0,0,9)")
+    bad.push("cubic-bezier(0.1234,0,0,1)")
+    bad.push("cubic-bezier(.2,0,0,1)")
+    bad.push("cubic-bezier(0.,0,0,1)")
+    bad.push("cubic-bezier(00,0,0,1)")
+    bad.push("cubic-bezier(+0,0,0,1)")
+    bad.push("cubic-bezier(1e0,0,0,1)")
+    bad.push("cubic-bezier(0,0,0,1) ")
+    bad.push("cubic-bezier(0,0,0,1);color:red")
+    bad.push("cubic-bezier(0,0,0,1")
+    bad.push("Cubic-bezier(0,0,0,1)")
+    bad.push("cubic-bezier(var(--x),0,0,1)")
+    let i: u64 = 0u64
+    while i < bad.len() {
+        let curve: str = bad[i]
+        let want: str = if curve == "" { "empty theme field motion_easing" } else { "expected a cubic-bezier curve for motion_easing" }
+        assert th_style_error(th_style_dark("\"motion_easing\":\"${curve}\"")) == want
+        i = i + 1u64
+    }
+}
+
+test "curves and choices take aliases of their own kind only" {
+    assert th_style_error(th_style_dark("\"motion_easing\":\"{icon_caps}\"")) == "Missing or incompatible reference in motion_easing"
+    assert th_style_error(th_style_dark("\"motion_easing\":\"{font_sans}\"")) == "Missing or incompatible reference in motion_easing"
+    assert th_style_error(th_style_dark("\"motion_easing\":\"{motion_easing}\"")) == "Unresolved or cyclic reference in motion_easing"
+    assert th_style_error(th_style_dark("\"heading_tracking\":\"{link}\"")) == "Missing or incompatible reference in heading_tracking"
+    // Both are choices, but they share no option.
+    assert th_style_error(th_style_dark("\"heading_tracking\":\"{icon_caps}\",\"icon_caps\":\"round\"")) == "expected a listed choice for heading_tracking"
+    assert theme_style_choices("link").len() == 0u64
+}
+
+test "unknown, duplicate and package-only keys are refused" {
+    assert th_style_error(th_style_dark("\"glow\":\"#ffffff\"")) == "Unknown token glow"
+    assert th_style_error(th_style_dark("\"accent\":\"#ffffff\"")) == "Unknown token accent"
+    assert th_style_error(th_style_dark("\"link\":\"#ffffff\",\"link\":\"#ffffff\"")).contains("Duplicate JSON key")
+    assert th_style_error(th_style_src("{\"mode\":\"dark\",\"base\":\"ferro\",\"tokens\":{}}")) == "Expected only mode and tokens"
+    assert th_style_error("{\"name\":\"Ink\",\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"ink\",\"version\":\"1.0.0\",\"variants\":[]}") == "Unexpected style fields"
+}
+
+test "aliases stay within one type and end at a value" {
+    assert th_style_error(th_style_dark("\"link\":\"{link_visited}\",\"link_visited\":\"{link}\"")) == "Unresolved or cyclic reference in link"
+    assert th_style_error(th_style_dark("\"link\":\"{link}\"")) == "Unresolved or cyclic reference in link"
+    assert th_style_error(th_style_dark("\"link\":\"{code_type}\"")) == "Missing or incompatible reference in link"
+    assert th_style_error(th_style_dark("\"link\":\"{radius_sm}\"")) == "Missing or incompatible reference in link"
+    assert th_style_error(th_style_dark("\"radius_md\":\"{accent}\"")) == "Missing or incompatible reference in radius_md"
+    assert th_style_error(th_style_dark("\"link\":\"{nowhere}\"")) == "Missing or incompatible reference in link"
+    assert th_style_error(th_style_dark("\"heading_weight\":\"{radius_sm}\"")) == "Missing or incompatible reference in heading_weight"
+    assert th_style_error(th_style_dark("\"body_size_px\":\"{caption_size_px}\",\"caption_size_px\":11")) == "expected an integer in range for body_size_px"
+    assert th_style_error(th_style_dark("\"radius_md\":\"{space_xl}\",\"link\":\"{accent}\"")) == "accepted"
+}
+
+test "a style file needs one to three variants with different concrete modes" {
+    assert th_style_error(th_style_src("")) == "Expected at least one variant"
+    assert th_style_error(th_style_src("{\"mode\":\"system\",\"tokens\":{}}")) == "Unknown variant mode"
+    assert th_style_error(th_style_src("{\"mode\":\"dusk\",\"tokens\":{}}")) == "Unknown variant mode"
+    assert th_style_error(th_style_src("{\"mode\":\"dark\",\"tokens\":{}},{\"mode\":\"dark\",\"tokens\":{}}")) == "Duplicate mode"
+    assert th_style_error(th_style_src("{\"mode\":\"dark\",\"tokens\":[]}")) == "Expected a tokens object"
+    assert th_style_error(th_style_src("7")) == "Expected only mode and tokens"
+    assert th_style_error(th_style_src("{\"mode\":\"dark\",\"tokens\":{}},{\"mode\":\"light\",\"tokens\":{}},{\"mode\":\"high-contrast\",\"tokens\":{}}")) == "accepted"
+}
+
+test "another contract, identity or version format is refused" {
+    let good: str = th_style_dark("")
+    assert th_style_error(good) == "accepted"
+    assert th_style_error("{\"schema_version\":2,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"ink\",\"version\":\"1.0.0\",\"variants\":[]}") == "Unsupported schema or contract"
+    assert th_style_error("{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"version\":\"1.0.0\",\"variants\":[]}") == "Unsupported schema or contract"
+    assert th_style_error("{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"Ink\",\"version\":\"1.0.0\",\"variants\":[]}") == "Invalid theme ID or version"
+    assert th_style_error("{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"ink\",\"version\":\"1.0\",\"variants\":[]}") == "Invalid theme ID or version"
+}
+
+test "malformed and oversized style files are refused" {
+    assert th_style_error("").contains("Invalid JSON value")
+    assert th_style_error("[]") == "Unexpected style fields"
+    assert th_style_error("{\"schema_version\":1,").contains("at byte")
+    let big: str = th_style_dark("")
+    while big.len() <= 262144u64 { big.push("                                                                ") }
+    assert th_style_error(big) == "Theme JSON exceeds 256 KiB"
+}
