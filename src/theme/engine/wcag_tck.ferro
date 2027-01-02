@@ -102,6 +102,9 @@ pub fn run_theme_variant_tck<T: ThemeProvider>(p: T, mode: ThemeMode) -> ThemeTc
     th_tck_pair(mut rep, "terminal_ansi_muted_on_terminal_bg", t.terminal.ansi_muted, t.terminal.bg, required)
     th_tck_pair(mut rep, "terminal_fg_on_terminal_selection_bg", t.terminal.fg, t.terminal.selection_bg, required)
     th_tck_pair(mut rep, "chart_tick_on_bg_surface", t.charts.tick, t.bg_surface, required)
+    th_tck_pair(mut rep, "accent_text_on_bg_canvas", t.accent_text, t.bg_canvas, required)
+    th_tck_pair(mut rep, "accent_text_on_bg_surface", t.accent_text, t.bg_surface, required)
+    th_tck_pair(mut rep, "accent_text_on_bg_elevated", t.accent_text, t.bg_elevated, required)
     rep.ok = rep.failed == 0u64
     rep
 }

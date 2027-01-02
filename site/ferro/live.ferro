@@ -1,0 +1,75 @@
+// The live theme on the front page. It calls the released Ferro Theme package.
+namespace live.main;
+
+fn color(packed: u64) -> Rgb {
+    Rgb { r: ((packed >> 16u64) & 255u64).to_u8(), g: ((packed >> 8u64) & 255u64).to_u8(), b: (packed & 255u64).to_u8() }
+}
+
+fn push_checks(mut out: str, rep: ThemeTckReport) {
+    let i: u64 = 0u64
+    while i < rep.checks.len() {
+        out.push(rep.checks[i].name)
+        out.push(" ")
+        out.push_u64(rep.checks[i].measured_x100)
+        out.push(" ")
+        out.push_u64(rep.checks[i].required_x100)
+        out.push("\n")
+        i = i + 1u64
+    }
+}
+
+// Form 0 is CSS, 1 is design token JSON.
+fn write_theme(mut out: str, form: u64, t: ThemeTokens) {
+    if form == 1u64 { out.push(export_theme_dtcg_json(t)) } else { out.push(emit_theme_css_vars(t)) }
+}
+
+// The theme with this number, as the package ships it.
+@noinline
+pub fn theme(number: u64, form: u64) -> str {
+    let out: str = ""
+    write_theme(mut out, form, resolve_theme_by_id(list_official_theme_ids()[number]))
+    out
+}
+
+// Puts a new accent on a theme. The first line says "ok" or "refused", then come the 12 checks.
+// An accepted theme follows after an empty line.
+@noinline
+pub fn recolor(number: u64, accent: u64, label: u64) -> str {
+    let out: str = ""
+    let base: PatchedThemeProvider = PatchedThemeProvider { inner: resolve_theme_by_id(list_official_theme_ids()[number]) }
+    let patch: AccentThemePatch = AccentThemePatch.new(color(accent), color(label))
+    match apply_theme_patch(base, patch) {
+        .Ok(t) => {
+            out.push("ok\n")
+            push_checks(mut out, run_theme_tck(PatchedThemeProvider { inner: t }))
+            out.push("\n")
+            write_theme(mut out, 0u64, t)
+        },
+        .Err(rep) => {
+            out.push("refused\n")
+            push_checks(mut out, rep)
+        },
+    }
+    out
+}
+
+fn main() {
+    assert recolor(0u64, 1920728u64, 16777215u64).len() > 100u64
+}
+
+test "a readable accent is accepted" {
+    assert recolor(0u64, 1920728u64, 16777215u64).starts_with("ok")
+}
+
+test "white words on yellow are refused" {
+    assert recolor(0u64, 16776960u64, 16777215u64).starts_with("refused")
+}
+
+test "every theme has both forms" {
+    let i: u64 = 0u64
+    while i < 7u64 {
+        assert theme(i, 0u64).contains("--ui-accent")
+        assert theme(i, 1u64).contains("cubicBezier")
+        i = i + 1u64
+    }
+}

@@ -156,6 +156,7 @@ priv fn th_font_field(mut b: ThemeBindings, key: str, current: str) -> str {
 
 @noinline
 priv fn th_semantic_fields(mut b: ThemeBindings, mut t: ThemeTokens) {
+    let prior_accent: Rgb = t.accent
     t.bg_canvas = th_color_field(mut b, "bg_canvas", t.bg_canvas)
     t.bg_rail = th_color_field(mut b, "bg_rail", t.bg_rail)
     t.bg_surface = th_color_field(mut b, "bg_surface", t.bg_surface)
@@ -168,6 +169,10 @@ priv fn th_semantic_fields(mut b: ThemeBindings, mut t: ThemeTokens) {
     t.text_muted = th_color_field(mut b, "text_muted", t.text_muted)
     t.accent = th_color_field(mut b, "accent", t.accent)
     t.accent_fg = th_color_field(mut b, "accent_fg", t.accent_fg)
+    // Derived, and not a package field: readers of @ferro/theme-schema@1 reject unknown keys.
+    if b.mode == ThemeBindingMode.Apply && b.matched > 0u64 {
+        t.accent_text = follow_accent_text(t, prior_accent)
+    }
     t.accent_soft = th_color_field(mut b, "accent_soft", t.accent_soft)
     t.success = th_color_field(mut b, "success", t.success)
     t.success_soft = th_color_field(mut b, "success_soft", t.success_soft)

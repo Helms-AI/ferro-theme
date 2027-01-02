@@ -3,6 +3,14 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [0.6.0] — 2027-01-01
+
+### Added
+- `accent_text` (`--ui-accent-text`, design token `accent.text`) for accent-colored words and links. It is coral `#ff978b` in the dark `ferro` theme, where the crimson accent reaches only 3.33:1 on raised panels. In the other built-in themes it equals the accent.
+- Derive a readable `accent_text` when a patch or package changes the accent, or edits a background so that the old text color no longer fits. The package schema and its 67 fields stay the same, so existing packages and hosts need no change.
+- Native snapshots carry `accent_text` next to `tokens`, which still has 67 members.
+- Check `accent_text` on the canvas, surface and elevated backgrounds when a patch, package or snapshot is validated.
+
 ## [0.5.0] — 2027-01-01
 
 ### Added

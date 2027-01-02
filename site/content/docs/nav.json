@@ -1,0 +1,6 @@
+[
+  { "title": "Start", "pages": ["install", "first-theme", "themes"] },
+  { "title": "Make it yours", "pages": ["accent", "own-theme", "roundness", "density", "one-control"] },
+  { "title": "Use it", "pages": ["css", "design-tokens", "terminal", "browser"] },
+  { "title": "Look up", "pages": ["contrast", "values", "limits"] }
+]
