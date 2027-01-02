@@ -3,7 +3,7 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
-## [Unreleased]
+## [0.7.0] — 2027-01-02
 
 ### Added
 - An optional style file, `{author}.{slug}.ferro-style.json` (`@ferro/theme-style@1`), next to a theme package. Its 62 tokens set shadows, overlays, corners, borders, focus, type, motion, icons, interaction states, data ranges, code colors and the full terminal palette. A theme without the file looks the same as before.
