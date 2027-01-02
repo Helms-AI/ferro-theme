@@ -17,8 +17,8 @@ pub fn ferro_theme_into(mut out: ThemeTokens) {
         "ferro",
         "Ferro",
         true,
-        "0b0d121317201c212e272e3f3e4860f1f5f9a1adbf8a95aadc2626ffffff34d399fbbf24f87171",
-        "38bdf8f97316f97316dc26262c11142e17090b29202b21092e11140e2536101319232938a78bfa211936",
+        "05070f0e1422182135222d453b4a6bf1f5f9a1adbf8a95aadc2626ffffff34d399fbbf24f87171",
+        "38bdf8f97316f97316dc26262c11142e17090b29202b21092e11140e25360a0f1b1d2740a78bfa211936",
         4u32,
     )
 }
