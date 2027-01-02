@@ -1,4 +1,5 @@
 // The live theme on the front page. It calls the released Ferro Theme package.
+// The file name ends in _tests so that projects which depend on this package do not compile it.
 namespace live.main;
 
 fn color(packed: u64) -> Rgb {

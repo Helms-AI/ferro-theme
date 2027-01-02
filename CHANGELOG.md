@@ -3,6 +3,12 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [0.6.1] — 2027-01-01
+
+### Fixed
+- Projects with their own `main()` can depend on this package again. 0.6.0 also compiled the website's `live.ferro` into every dependent, which stopped the build with `invalid redefinition of function 'ferro_user_main'`. Use 0.6.1 instead of 0.6.0.
+- CI now builds and runs a small dependent project (`ci/dependent.sh`).
+
 ## [0.6.0] — 2027-01-01
 
 ### Added
