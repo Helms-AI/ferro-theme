@@ -5,6 +5,8 @@ This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (
 
 ## [0.7.0] — 2027-01-02
 
+- This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
+
 ### Added
 - An optional style file, `{author}.{slug}.ferro-style.json` (`@ferro/theme-style@1`), next to a theme package. Its 62 tokens set shadows, overlays, corners, borders, focus, type, motion, icons, interaction states, data ranges, code colors and the full terminal palette. A theme without the file looks the same as before.
 - Check a style against its theme with `validate_theme_style_for_package`, and resolve it with `resolve_theme_style`. A style that is invalid, unreadable or meant for another theme is ignored, and the result says why.
