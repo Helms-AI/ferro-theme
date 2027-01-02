@@ -2,6 +2,9 @@
 // depends on the result, so a bad style costs only the style.
 namespace theme;
 
+/// The resolved output. The authored file has its own contract and another shape.
+pub fn theme_style_snapshot_contract_id() -> str { "@ferro/theme-style-snapshot@1" }
+
 @derive(Copy, Eq)
 pub enum ThemeStyleStatus { None, Applied, Mismatch, Invalid, ContrastFailed }
 
@@ -197,7 +200,7 @@ pub fn resolve_theme_style(snapshot: ThemeSnapshot, package: Option<ThemePackage
 @noinline
 pub fn emit_theme_style_json(snapshot: ThemeSnapshot, style: ThemeStyleSnapshot) -> str {
     let out: str = "{\"schema_version\":1,\"contract_id\":"
-    th_pack_quote(mut out, theme_style_contract_id())
+    th_pack_quote(mut out, theme_style_snapshot_contract_id())
     out.push(",\"id\":")
     th_pack_quote(mut out, snapshot.tokens.id)
     out.push(",\"mode\":")

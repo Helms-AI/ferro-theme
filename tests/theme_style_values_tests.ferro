@@ -165,7 +165,7 @@ test "every derived color of every built-in theme can be read" {
         let t: ThemeTokens = resolve_theme_by_id(ids[i])
         let mode: ThemeMode = th_style_key_mode(t)
         let rep: ThemeTckReport = run_theme_style_tck(t, derive_theme_style_tokens(t, mode), mode)
-        assert rep.ok
+        assert rep.ok && rep.contract_id == theme_style_snapshot_contract_id()
         // 2 + 1 + 6 links + 3 overlay + 12 code + 2 diff + 3 data + 7 bright + white and bright white, or black
         assert rep.checks.len() == (if t.is_dark { 38u64 } else { 37u64 })
         i = i + 1u64

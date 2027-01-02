@@ -237,7 +237,7 @@ test "a host reads the resolved style in one call with every token in registry o
     let t: Vec<ThemeJsonToken> = th_ink_tape(raw)
     assert t.len() > 0u64
     assert th_ink_value(t, "schema_version").value == "1"
-    assert th_ink_value(t, "contract_id").value == "@ferro/theme-style@1"
+    assert th_ink_value(t, "contract_id").value == "@ferro/theme-style-snapshot@1"
     assert th_ink_value(t, "id").value == "artist.ink" && th_ink_value(t, "mode").value == "dark"
     assert th_ink_value(t, "status").value == "applied" && th_ink_value(t, "reason").value == ""
     assert th_ink_value(t, "revision").value == "4" && th_ink_value(t, "content_revision").value == "77"
@@ -252,6 +252,23 @@ test "a host reads the resolved style in one call with every token in registry o
         i = i + 1u64
     }
     assert th_ink_value(t, "shadow_md").value == ElevationScale.dark().md
+}
+
+test "a resolved style has its own contract and is never read as a style file" {
+    assert theme_style_contract_id() == "@ferro/theme-style@1"
+    assert theme_style_snapshot_contract_id() == "@ferro/theme-style-snapshot@1"
+    assert theme_style_snapshot_contract_id() != theme_style_contract_id()
+    let raw: str = th_ink_host("artist.ink", th_ink_package(), th_ink_style("{\"mode\":\"dark\",\"tokens\":{}}"))
+    assert raw.len() > 0u64
+    match validate_theme_style_json(raw) {
+        .Ok(_s) => { assert false },
+        .Err(e) => { assert e == "Unexpected style fields" },
+    }
+    // The ID alone is enough to refuse it, even in the shape of a file.
+    match validate_theme_style_json("{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style-snapshot@1\",\"id\":\"ink\",\"version\":\"1.2.0\",\"variants\":[{\"mode\":\"dark\",\"tokens\":{}}]}") {
+        .Ok(_s) => { assert false },
+        .Err(e) => { assert e == "Unsupported schema or contract" },
+    }
 }
 
 test "a host gets today's look and a status whenever the style cannot be used" {

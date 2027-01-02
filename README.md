@@ -87,18 +87,21 @@ code colors and the full terminal palette. Name it
 [schema](schema/theme-style-v1.schema.json) and the
 [full token list](site/content/docs/style.md).
 
-The data contract is `@ferro/theme-style@1`. The `id` and `version` must equal
+The file's contract is `@ferro/theme-style@1`. The resolved output has another
+shape and its own contract, `@ferro/theme-style-snapshot@1`. The `id` and `version` must equal
 those of the package. All 62 tokens are optional. Values sit on top of the
 resolved theme, and an alias may also name a package field, such as `"{accent}"`.
 
 1. Call `validate_theme_style_for_package(source, package)` in an editor or a
-   registry. It checks every variant, including contrast.
+   registry. It checks every variant, including contrast. A registry refuses a
+   style that fails in any variant. A host checks only the active variant.
    `validate_theme_style_json(source)` checks the file without its theme.
 2. Call `resolve_theme_style(snapshot, package, source)` in a host. Pass an empty
    source when there is no file, and `None` as the package of a built-in theme.
    The result always has usable tokens. Unless the status is `Applied`, they are
    the theme's own look, and `reason` explains why.
-3. Append `emit_theme_style_css_vars(tokens, style.tokens)` after the theme's CSS.
+3. Always append `emit_theme_style_css_vars(tokens, style.tokens)` after the
+   theme's CSS, even without a style file, so that the new CSS names always exist.
    Native hosts can call `apply_theme_style` and `theme_style_elevation`, or read
    `emit_theme_style_json(snapshot, style)`.
 
@@ -154,7 +157,7 @@ each call. Hosts can cache the compiled module.
 `resolve_theme_style_json` resolves the optional style file. It takes the same
 inputs in the same order, with the style source as a third string directly after
 the package. Pass an empty string when there is no file. The same limits and trap
-rules apply. The JSON carries `contract_id` `@ferro/theme-style@1`, the `id`, `mode`
+rules apply. The JSON carries `contract_id` `@ferro/theme-style-snapshot@1`, the `id`, `mode`
 and revisions of the matching snapshot, a `status` (`none`, `applied`, `mismatch`,
 `invalid` or `contrast-failed`), a `reason`, 62 `tokens` and four CSS `shadows`.
 The result is empty only when the theme itself is rejected, so a bad style never

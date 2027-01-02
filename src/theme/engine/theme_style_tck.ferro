@@ -49,7 +49,7 @@ priv fn th_style_range_pairs(mut a: ThemeStyleAudit, s: ThemeStyleTokens) {
 priv fn th_style_audit(t: ThemeTokens, s: ThemeStyleTokens, mode: ThemeMode, every: bool, values: Vec<ThemeValue>) -> ThemeTckReport {
     let need: u64 = th_tck_required(mode, t.id)
     let a: ThemeStyleAudit = ThemeStyleAudit { report: th_tck_report(t.id), every: every, values: values }
-    a.report.contract_id = theme_style_contract_id()
+    a.report.contract_id = theme_style_snapshot_contract_id()
     th_style_pair(mut a, "text_primary", "hover_bg", t.text_primary, s.hover_bg, need)
     th_style_pair(mut a, "text_primary", "pressed_bg", t.text_primary, s.pressed_bg, need)
     th_style_pair(mut a, "selected_fg", "selected_bg", s.selected_fg, s.selected_bg, need)

@@ -46,7 +46,9 @@ match validate_theme_style_for_package(style_source, package) {
 }
 ```
 
-This checks every variant against its theme. `validate_theme_style_json` checks the file alone, so it can't measure contrast.
+This checks every variant against its theme. A registry should refuse a style that fails in any of them. An app checks only the variant in use.
+
+`validate_theme_style_json` checks the file alone, so it can't measure contrast.
 
 An editor can use the [JSON Schema](https://github.com/Helms-AI/ferro-theme/blob/main/schema/theme-style-v1.schema.json), or `theme_style_fields()` and `theme_style_choices(key)`.
 
@@ -163,4 +165,4 @@ The block repeats `--ui-shadow-*`, `--ui-radius-md` to `-xl`, `--ui-surface-radi
 - `--ui-code-*`, `--ui-diff-*`, `--ui-chart-seq-1` to `-5`, `--ui-chart-div-1` to `-5`
 - `--ui-term-black`, `--ui-term-white`, `--ui-term-bright-*`
 
-Without a style file, the block holds the theme's own look. So you can always append it and use the new names.
+Without a style file, the block holds the theme's own look. So always append it, and the new names always exist.
