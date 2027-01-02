@@ -56,21 +56,19 @@ test "a package that only sets an accent gets readable accent text" {
 }
 
 test "a package that lightens its panels still gets readable accent text" {
-    let values: str = "\"bg_elevated\":\"#4a4f5a\",\"text_muted\":\"#ffffff\",\"accent_text\":\"{text_muted}\""
-    match validate_theme_package_json(th_accent_text_pack(values)) {
-        .Ok(p) => { assert rgb_to_hex(p.variants[0u64].tokens.accent_text) == "#ffffff" },
-        .Err(_reason) => { assert false },
-    }
     match validate_theme_package_json(th_accent_text_pack("\"bg_elevated\":\"#4a4f5a\",\"text_muted\":\"#ffffff\"")) {
         .Ok(p) => { assert th_accent_text_readable(p.variants[0u64].tokens, 450u64) },
         .Err(_reason) => { assert false },
     }
 }
 
-test "a package cannot choose unreadable accent text" {
-    match validate_theme_package_json(th_accent_text_pack("\"accent_text\":\"#dc2626\"")) {
+test "accent text stays out of the package contract so older readers accept every package" {
+    assert theme_fields().len() == 67u64
+    assert theme_field_type("accent_text") == ""
+    assert !theme_schema_json().contains("accent_text")
+    match validate_theme_package_json(th_accent_text_pack("\"accent_text\":\"#ff978b\"")) {
         .Ok(_p) => { assert false },
-        .Err(reason) => { assert reason.contains("accent_text_on_bg_canvas") },
+        .Err(_reason) => (),
     }
 }
 
@@ -79,6 +77,8 @@ test "css, design token and snapshot exports carry accent text" {
     assert emit_theme_css_vars(t).contains("--ui-accent-text: #ff978b;")
     assert export_theme_dtcg_json(t).contains("\"accent.text\"")
     let s: ThemeSnapshot = resolve_theme_snapshot(ThemePreferences.default(), ThemeEnvironment.default())
-    assert emit_theme_snapshot_json(s).contains("\"accent_text\":")
+    // Hosts that count the members of "tokens" must still find 67.
+    assert emit_theme_snapshot_json(s).contains(",\"accent_text\":\"#")
+    assert emit_theme_snapshot_json(s).contains("},\"accent_text\":")
     assert rgb_eq(semantic_colors_from_tokens(t).accent_text, t.accent_text)
 }

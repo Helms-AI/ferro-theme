@@ -11,7 +11,7 @@ priv fn th_value_rejected(key: str, value: str) -> bool {
 
 test "th_editor_schema_lists_unique_fields_and_matches_value_types" {
     let fields: Vec<ThemeField> = theme_fields()
-    assert fields.len() == 68u64
+    assert fields.len() == 67u64
     let i: u64 = 0u64
     while i < fields.len() {
         let field: ThemeField = fields[i]

@@ -169,10 +169,10 @@ priv fn th_semantic_fields(mut b: ThemeBindings, mut t: ThemeTokens) {
     t.text_muted = th_color_field(mut b, "text_muted", t.text_muted)
     t.accent = th_color_field(mut b, "accent", t.accent)
     t.accent_fg = th_color_field(mut b, "accent_fg", t.accent_fg)
+    // Derived, and not a package field: readers of @ferro/theme-schema@1 reject unknown keys.
     if b.mode == ThemeBindingMode.Apply && b.matched > 0u64 {
         t.accent_text = follow_accent_text(t, prior_accent)
     }
-    t.accent_text = th_color_field(mut b, "accent_text", t.accent_text)
     t.accent_soft = th_color_field(mut b, "accent_soft", t.accent_soft)
     t.success = th_color_field(mut b, "success", t.success)
     t.success_soft = th_color_field(mut b, "success_soft", t.success_soft)

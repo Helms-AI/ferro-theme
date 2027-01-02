@@ -34,7 +34,7 @@ test "native snapshots provide the resolved tokens and exact revisions in schema
     assert raw == emit_theme_snapshot_json(snapshot)
     let tape: Vec<ThemeJsonToken> = th_snapshot_tape(raw)
     let fields: Vec<ThemeField> = theme_fields()
-    assert tape.len() == 21u64 + fields.len() * 2u64
+    assert tape.len() == 23u64 + fields.len() * 2u64
     assert th_snapshot_member(tape, 0u64, "schema_version").value == "1"
     assert th_snapshot_member(tape, 0u64, "contract_id").value == "@ferro/theme@2"
     assert th_snapshot_member(tape, 0u64, "id").value == "artist.ink"
