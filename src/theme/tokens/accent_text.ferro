@@ -1,0 +1,34 @@
+// Ferro Theme — Readable accent-coloured text derived from a theme's own fill, text and backgrounds.
+namespace theme;
+
+/// Return the accent itself when it is readable as text on the canvas, surface
+/// and elevated backgrounds. Otherwise mix in just enough of the primary text.
+/// The last step is the primary text, so a readable theme always has an answer.
+@noinline
+pub fn readable_accent_text(t: ThemeTokens) -> Rgb {
+    let required: u64 = if t.id == "high-contrast" { 700u64 } else { 450u64 }
+    let pct: u32 = 0u32
+    while pct < 100u32 {
+        let c: Rgb = rgb_mix(t.accent, t.text_primary, pct)
+        if accent_text_meets(t, c, required) { return c }
+        pct = pct + 5u32
+    }
+    t.text_primary
+}
+
+priv fn accent_text_meets(t: ThemeTokens, c: Rgb, required: u64) -> bool {
+    wcag_contrast_x100(c, t.bg_canvas) >= required
+        && wcag_contrast_x100(c, t.bg_surface) >= required
+        && wcag_contrast_x100(c, t.bg_elevated) >= required
+}
+
+/// Keep a deliberate accent text while it still fits. Derive a new one when the
+/// accent changed or an edited background made the old one unreadable.
+@noinline
+pub fn follow_accent_text(t: ThemeTokens, prior_accent: Rgb) -> Rgb {
+    let required: u64 = if t.id == "high-contrast" { 700u64 } else { 450u64 }
+    if rgb_eq(t.accent, prior_accent) && accent_text_meets(t, t.accent_text, required) {
+        return t.accent_text
+    }
+    readable_accent_text(t)
+}

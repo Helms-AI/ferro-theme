@@ -53,7 +53,7 @@ test "each built-in theme passes the extended audit at its own contrast level" {
         env.is_dark = t.is_dark
         let mode: ThemeMode = effective_theme_mode(prefs, env)
         let report: ThemeTckReport = run_theme_variant_tck(PatchedThemeProvider { inner: t }, mode)
-        assert report.ok && report.passed == 17u64 && report.failed == 0u64
+        assert report.ok && report.passed == 20u64 && report.failed == 0u64
         let threshold: u64 = if t.id == "high-contrast" { 700u64 } else { 450u64 }
         let index: u64 = 1u64
         while index < report.checks.len() {

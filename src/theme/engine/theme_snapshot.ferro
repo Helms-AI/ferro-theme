@@ -32,7 +32,10 @@ pub fn emit_theme_snapshot_json(snapshot: ThemeSnapshot) -> str {
     let tokens: ThemeTokens = snapshot.tokens
     th_bind_fields(mut bindings, mut tokens)
     out.push(bindings.json)
-    out.push("}}")
+    // Beside "tokens", because hosts may require exactly the package fields inside it.
+    out.push("},\"accent_text\":")
+    th_pack_quote(mut out, rgb_to_hex(snapshot.tokens.accent_text))
+    out.push("}")
     out
 }
 

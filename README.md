@@ -27,6 +27,13 @@ Strictly 1 provider per file under `src/theme/providers/`:
 | `cobalt-light` | `CobaltLightTheme` | Light | WCAG 2.1 AA (`>= 4.5:1`, 12/12 checks) |
 | `high-contrast` | `HighContrastTheme` | Dark | WCAG 2.1 AAA (`>= 7.0:1`, 12/12 checks) |
 
+Use `accent` (`--ui-accent`) for fills and `accent_text` (`--ui-accent-text`) for
+accent-colored words and links. The crimson fill of `ferro` is too dark to read as
+text on its dark backgrounds, so its accent text is coral (`#ff978b`). In the other
+built-in themes both values are the same. The engine derives a readable accent text
+when a patch or package changes the accent. It is not a package field. A snapshot
+carries it as `accent_text`, next to `tokens`.
+
 Custom brand themes plug in externally via `impl ThemeProvider` or WCAG-gated `apply_theme_patch`.
 
 ## Portable theme packages

@@ -21,6 +21,8 @@ pub fn ferro_theme_into(mut out: ThemeTokens) {
         "38bdf8f97316f97316dc26262c11142e17090b29202b21092e11140e2536101319232938a78bfa211936",
         4u32,
     )
+    // The crimson fill is too dark for text here, so text uses the brand coral.
+    out.accent_text = Rgb.new(255u8, 151u8, 139u8)
 }
 
 impl ThemeProvider for FerroTheme {
