@@ -15,7 +15,7 @@ ferro build . --target wasm32 -o live.o && wasm-ld --no-entry --export=theme --e
 ## Files
 
 - [live.wasm](/wasm/live.wasm) is the result, in 61 KB.
-- `ferro/live.ferro` in the source of this site is the program.
+- `ferro/live_tests.ferro` in the source of this site is the program.
 - `src/engine.ts` loads it and reads the text it returns.
 
 ## Know this first
