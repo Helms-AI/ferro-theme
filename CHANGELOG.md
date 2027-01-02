@@ -3,6 +3,14 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [Unreleased]
+
+### Added
+- An optional style file, `{author}.{slug}.ferro-style.json` (`@ferro/theme-style@1`), next to a theme package. Its 62 tokens set shadows, overlays, corners, borders, focus, type, motion, icons, interaction states, data ranges, code colors and the full terminal palette. A theme without the file looks the same as before.
+- Check a style against its theme with `validate_theme_style_for_package`, and resolve it with `resolve_theme_style`. A style that is invalid, unreadable or meant for another theme is ignored, and the result says why.
+- `emit_theme_style_css_vars` writes the style as a separate CSS block. `theme_style_schema_json` generates `schema/theme-style-v1.schema.json`.
+- WebAssembly hosts can export `resolve_theme_style_json`, which takes the inputs of `resolve_theme_snapshot_json` plus the style file. Its output has its own contract, `@ferro/theme-style-snapshot@1`. The package schema, snapshots and existing CSS keep the same bytes.
+
 ## [0.6.0] — 2027-01-01
 
 ### Added

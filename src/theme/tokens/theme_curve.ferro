@@ -1,0 +1,86 @@
+// Ferro Theme — An easing curve as four numbers, so that no author text reaches a stylesheet.
+namespace theme;
+
+/// The control points of a cubic Bezier curve, in thousandths.
+@derive(Copy, Eq)
+pub struct ThemeCurve {
+    pub x1: i32,
+    pub y1: i32,
+    pub x2: i32,
+    pub y2: i32,
+}
+
+// One digit, then at most three decimals. Only a y value may be negative.
+priv fn th_curve_number(text: str, mut at: u64, low: i32, high: i32) -> Option<i32> {
+    let negative: bool = at < text.len() && text.byte(at) == 45u8
+    if negative { at = at + 1u64 }
+    if at >= text.len() || text.byte(at) < 48u8 || text.byte(at) > 57u8 { return Option<i32>.None }
+    let n: i32 = (text.byte(at) - 48u8).to_i32() * 1000i32
+    at = at + 1u64
+    if at < text.len() && text.byte(at) == 46u8 {
+        at = at + 1u64
+        let unit: i32 = 100i32
+        let start: u64 = at
+        while at < text.len() && text.byte(at) >= 48u8 && text.byte(at) <= 57u8 {
+            if unit == 0i32 { return Option<i32>.None }
+            n = n + (text.byte(at) - 48u8).to_i32() * unit
+            unit = unit / 10i32
+            at = at + 1u64
+        }
+        if at == start { return Option<i32>.None }
+    }
+    if negative { n = 0i32 - n }
+    if n < low || n > high { return Option<i32>.None }
+    Option<i32>.Some(n)
+}
+
+/// Read `cubic-bezier(x1, y1, x2, y2)`. One space may follow each comma. X runs
+/// from 0 to 1 and y from -1 to 2.
+pub fn parse_theme_curve(text: str) -> Option<ThemeCurve> {
+    let head: str = "cubic-bezier("
+    if text.len() <= head.len() || text[0u64..head.len()] != head { return Option<ThemeCurve>.None }
+    let at: u64 = head.len()
+    let points: Vec<i32> = Vec.new()
+    while points.len() < 4u64 {
+        let is_x: bool = points.len() % 2u64 == 0u64
+        match th_curve_number(text, mut at, if is_x { 0i32 } else { -1000i32 }, if is_x { 1000i32 } else { 2000i32 }) {
+            .Some(n) => { points.push(n) },
+            .None => { return Option<ThemeCurve>.None },
+        }
+        let end: u8 = if points.len() == 4u64 { 41u8 } else { 44u8 }
+        if at >= text.len() || text.byte(at) != end { return Option<ThemeCurve>.None }
+        at = at + 1u64
+        if end == 44u8 && at < text.len() && text.byte(at) == 32u8 { at = at + 1u64 }
+    }
+    if at != text.len() { return Option<ThemeCurve>.None }
+    Option<ThemeCurve>.Some(ThemeCurve { x1: points[0u64], y1: points[1u64], x2: points[2u64], y2: points[3u64] })
+}
+
+priv fn th_curve_push(mut out: str, value: i32) {
+    if value < 0i32 { out.push("-") }
+    let n: u64 = (if value < 0i32 { 0i32 - value } else { value }).to_u64()
+    out.push_u64(n / 1000u64)
+    let rest: u64 = n % 1000u64
+    if rest == 0u64 { return }
+    out.push(".")
+    let unit: u64 = 100u64
+    while rest > 0u64 {
+        out.push_u64(rest / unit)
+        rest = rest % unit
+        unit = unit / 10u64
+    }
+}
+
+/// Write the curve in the compact form of the built-in themes.
+pub fn theme_curve_css(c: ThemeCurve) -> str {
+    let out: str = "cubic-bezier("
+    th_curve_push(mut out, c.x1)
+    out.push(",")
+    th_curve_push(mut out, c.y1)
+    out.push(",")
+    th_curve_push(mut out, c.x2)
+    out.push(",")
+    th_curve_push(mut out, c.y2)
+    out.push(")")
+    out
+}

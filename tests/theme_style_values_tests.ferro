@@ -1,0 +1,201 @@
+namespace theme.tests;
+
+priv fn th_style_key_mode(t: ThemeTokens) -> ThemeMode {
+    if t.id == "high-contrast" { return ThemeMode.HighContrast }
+    if t.is_dark { ThemeMode.Dark } else { ThemeMode.Light }
+}
+
+test "the style registry has 62 tokens that never share a name with a package field" {
+    let fields: Vec<ThemeField> = theme_style_fields()
+    assert fields.len() == 62u64
+    let i: u64 = 0u64
+    while i < fields.len() {
+        assert theme_field_type(fields[i].key) == ""
+        assert theme_style_field_type(fields[i].key) == fields[i].kind
+        let j: u64 = i + 1u64
+        while j < fields.len() {
+            assert fields[j].key != fields[i].key
+            j = j + 1u64
+        }
+        i = i + 1u64
+    }
+    assert theme_style_field_type("accent") == ""
+    assert theme_style_field_type("heading_weight") == "weight"
+    assert theme_style_field_type("link") == "color"
+    assert theme_style_field_type("motion_easing") == "curve" && theme_style_field_type("icon_caps") == "choice"
+}
+
+test "the bounds of every token that is not a color are part of the contract" {
+    let want: str = "shadow_strength integer 0 100;scrim_opacity_percent integer 20 80;radius_md integer 0 48;radius_lg integer 0 48;radius_xl integer 0 48;border_width_px integer 0 4;focus_ring_width_px integer 2 4;focus_ring_offset_px integer 0 4;body_size_px integer 12 18;caption_size_px integer 11 15;code_size_px integer 11 18;heading_weight weight 400 800;label_weight weight 400 800;heading_size_px integer 16 32;body_line_height_percent integer 130 180;heading_line_height_percent integer 100 150;heading_tracking choice 0 0;icon_stroke_percent integer 100 250;icon_caps choice 0 0;disabled_opacity_percent integer 40 80;press_scale_percent integer 95 100;motion_easing curve 0 0;"
+    let got: str = ""
+    let fields: Vec<ThemeField> = theme_style_fields()
+    let i: u64 = 0u64
+    while i < fields.len() {
+        let f: ThemeField = fields[i]
+        if f.kind != "color" {
+            got.push(f.key)
+            got.push(" ")
+            got.push(f.kind)
+            got.push(" ")
+            got.push_u64(f.min.to_u64())
+            got.push(" ")
+            got.push_u64(f.max.to_u64())
+            got.push(";")
+        }
+        i = i + 1u64
+    }
+    assert got == want
+}
+
+test "adding the style leaves the 67 package fields alone" {
+    assert theme_fields().len() == 67u64
+    assert theme_schema_contract_id() == "@ferro/theme-schema@1"
+    assert theme_contract_id() == "@ferro/theme@2"
+}
+
+test "the default shadows are exactly the built-in elevation scales" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let want: ElevationScale = if t.is_dark { ElevationScale.dark() } else { ElevationScale.light() }
+        let got: ElevationScale = theme_style_elevation(derive_theme_style_tokens(t, th_style_key_mode(t)))
+        assert got.xs == want.xs && got.sm == want.sm && got.md == want.md && got.lg == want.lg
+        i = i + 1u64
+    }
+}
+
+test "shadow strength is the opacity of the medium shadow and the others keep their share" {
+    let s: ThemeStyleTokens = derive_theme_style_tokens(PaperTheme.new().tokens(), ThemeMode.Light)
+    s.shadow_color = Rgb.new(59u8, 42u8, 20u8)
+    s.shadow_strength = 24u32
+    let e: ElevationScale = theme_style_elevation(s)
+    assert e.xs == "0 1px 2px rgba(59,42,20,0.12)"
+    assert e.md == "0 8px 24px rgba(59,42,20,0.24)"
+    assert e.lg == "0 18px 48px rgba(59,42,20,0.36)"
+    s.shadow_strength = 0u32
+    assert theme_style_elevation(s).lg == "0 18px 48px rgba(59,42,20,0)"
+    s.shadow_strength = 100u32
+    assert theme_style_elevation(s).md == "0 8px 24px rgba(59,42,20,1)"
+    assert theme_style_elevation(s).lg == "0 18px 48px rgba(59,42,20,1)"
+}
+
+test "derived sizes, corners, borders and links are the theme's own values" {
+    let t: ThemeTokens = HighContrastTheme.new().tokens()
+    let s: ThemeStyleTokens = derive_theme_style_tokens(t, ThemeMode.HighContrast)
+    assert s.radius_md == t.radius_md && s.radius_lg == t.radius_lg && s.radius_xl == t.radius_xl
+    assert s.border_width_px == 2u32 && s.focus_ring_width_px == 3u32
+    assert s.body_size_px == 14u32 && s.caption_size_px == 12u32 && s.code_size_px == 12u32
+    assert s.heading_weight == t.atoms.typography.heading_weight && s.label_weight == 500u32
+    assert s.disabled_opacity_percent == t.opacity_disabled_x100
+    assert rgb_eq(s.link, t.accent_text)
+    assert rgb_eq(s.overlay_bg, t.bg_elevated) && rgb_eq(s.overlay_border, t.border_strong)
+    assert rgb_to_hex(s.scrim_color) == "#000000" && s.scrim_opacity_percent == OpacityScale.standard().backdrop_x100
+    assert s.focus_ring_offset_px == t.atoms.focus.ring_offset_px && s.press_scale_percent == 100u32
+    assert s.motion_easing == t.ease_curve
+    assert s.heading_size_px == TypeScale.standard().xl && s.heading_line_height_percent == 120u32
+    assert s.body_line_height_percent == 150u32 && s.heading_tracking == HeadingTracking.Normal
+    assert s.icon_stroke_percent == 150u32 && s.icon_caps == IconCaps.Round
+}
+
+// A chart needs 3:1 against the panel. Only the quiet middle of a diverging range may sit closer.
+test "derived data ranges keep their order and stand out from the panel" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let s: ThemeStyleTokens = derive_theme_style_tokens(t, th_style_key_mode(t))
+        assert wcag_contrast_x100(s.sequential_1, t.bg_surface) >= 300u64
+        assert wcag_contrast_x100(s.sequential_5, t.bg_surface) > wcag_contrast_x100(s.sequential_1, t.bg_surface)
+        assert wcag_contrast_x100(s.diverging_1, t.bg_surface) >= 300u64
+        assert wcag_contrast_x100(s.diverging_5, t.bg_surface) >= 300u64
+        assert wcag_contrast_x100(s.diverging_3, t.bg_surface) >= 200u64
+        assert !rgb_eq(s.diverging_1, s.diverging_5)
+        i = i + 1u64
+    }
+}
+
+test "a curve is read from exactly four numbers and written again in one form" {
+    let ok: Vec<str> = Vec.new()
+    ok.push("cubic-bezier(0.2,0,0,1)")
+    ok.push("cubic-bezier(0.2, 0, 0, 1)")
+    ok.push("cubic-bezier(0.200, -0.000, 0.000, 1.000)")
+    let i: u64 = 0u64
+    while i < ok.len() {
+        match parse_theme_curve(ok[i]) {
+            .Some(c) => { assert theme_curve_css(c) == "cubic-bezier(0.2,0,0,1)" },
+            .None => { assert false },
+        }
+        i = i + 1u64
+    }
+    match parse_theme_curve("cubic-bezier(1, -1, 0.345, 2)") {
+        .Some(c) => { assert theme_curve_css(c) == "cubic-bezier(1,-1,0.345,2)" },
+        .None => { assert false },
+    }
+    match parse_theme_curve("cubic-bezier(0.05, -0.125, 0.5, 1.56)") {
+        .Some(c) => { assert theme_curve_css(c) == "cubic-bezier(0.05,-0.125,0.5,1.56)" },
+        .None => { assert false },
+    }
+}
+
+test "the style covers every theme option in the design system table of the docs" {
+    // The same names as the table in site/content/docs/style.md.
+    let names: str = "bg_canvas bg_surface bg_elevated overlay_bg overlay_border border_strong shadow_color shadow_strength scrim_color scrim_opacity_percent radius_sm radius_md radius_lg radius_xl space_xs space_xl border_width_px focus_ring focus_ring_width_px focus_ring_offset_px hover_bg pressed_bg selected_bg selected_fg press_scale_percent disabled_opacity_percent link link_visited font_sans font_mono font_display body_size_px caption_size_px code_size_px heading_size_px heading_weight label_weight body_line_height_percent heading_line_height_percent heading_tracking dur_fast_ms dur_med_ms dur_slow_ms motion_easing icon_stroke_percent icon_caps chart_series_1 chart_series_8 chart_sequential_1 chart_sequential_5 chart_diverging_1 chart_diverging_5 chart_axis chart_grid code_keyword code_number diff_added diff_removed_bg terminal_ansi_red terminal_ansi_black terminal_ansi_bright_white "
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < names.len() {
+        if names.byte(i) == 32u8 {
+            let key: str = names[start..i]
+            assert theme_field_type(key) != "" || theme_style_field_type(key) != ""
+            start = i + 1u64
+        }
+        i = i + 1u64
+    }
+}
+
+test "a corner larger than the style bound still comes through from the theme" {
+    let t: ThemeTokens = RadiusThemePatch.new(24u32).patch_tokens(CobaltTheme.new().tokens())
+    assert derive_theme_style_tokens(t, ThemeMode.Dark).radius_xl == 96u32
+}
+
+test "every derived color of every built-in theme can be read" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let mode: ThemeMode = th_style_key_mode(t)
+        let rep: ThemeTckReport = run_theme_style_tck(t, derive_theme_style_tokens(t, mode), mode)
+        assert rep.ok && rep.contract_id == theme_style_snapshot_contract_id()
+        // 2 + 1 + 6 links + 3 overlay + 12 code + 2 diff + 3 data + 7 bright + white and bright white, or black
+        assert rep.checks.len() == (if t.is_dark { 38u64 } else { 37u64 })
+        i = i + 1u64
+    }
+}
+
+test "hover, pressed and selected backgrounds differ from the panel and from each other" {
+    let t: ThemeTokens = FerroLightTheme.new().tokens()
+    let s: ThemeStyleTokens = derive_theme_style_tokens(t, ThemeMode.Light)
+    assert !rgb_eq(s.hover_bg, t.bg_surface) && !rgb_eq(s.pressed_bg, s.hover_bg)
+    assert !rgb_eq(s.selected_bg, t.bg_surface)
+}
+
+test "applying the default style changes no theme token" {
+    let t: ThemeTokens = ObsidianTheme.new().tokens()
+    let same: ThemeTokens = apply_theme_style(t, derive_theme_style_tokens(t, ThemeMode.Dark))
+    assert emit_theme_css_vars(same) == emit_theme_css_vars(t)
+    assert export_theme_dtcg_json(same) == export_theme_dtcg_json(t)
+}
+
+test "controls follow the style only where they used the theme's own value" {
+    let t: ThemeTokens = PaperTheme.new().tokens()
+    t.atoms.input.border_w_px = 3u32
+    let s: ThemeStyleTokens = derive_theme_style_tokens(t, ThemeMode.Light)
+    s.radius_md = 20u32
+    s.border_width_px = 2u32
+    s.heading_weight = 800u32
+    let next: ThemeTokens = apply_theme_style(t, s)
+    assert next.radius_md == 20u32 && next.atoms.surface.radius_px == 20u32
+    assert next.radius_sm == t.radius_sm && next.atoms.button.radius_px == t.atoms.button.radius_px
+    assert next.atoms.button.border_w_px == 2u32 && next.atoms.input.border_w_px == 3u32
+    assert next.atoms.typography.heading_weight == 800u32
+}

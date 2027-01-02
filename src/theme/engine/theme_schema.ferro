@@ -88,15 +88,38 @@ priv fn th_schema_aliases(mut out: str, fields: Vec<ThemeField>, kind: str) {
     out.push("\n      ]\n    },\n")
 }
 
+// One x from 0 to 1 and one y from -1 to 2, as parse_theme_curve reads them.
+priv fn th_schema_curve_point(mut out: str) {
+    out.push("(-?0([.]0{1,3})?|0[.][0-9]{1,3}|1([.]0{1,3})?), ?")
+    out.push("(-?0([.][0-9]{1,3})?|-?1([.]0{1,3})?|1[.][0-9]{1,3}|2([.]0{1,3})?)")
+}
+
 priv fn th_schema_literal(mut out: str, field: ThemeField) {
     if field.kind == "color" {
         out.push("{\"type\": \"string\", \"pattern\": \"^#[0-9a-fA-F]{6}$\"}")
-    } else if field.kind == "integer" {
+    } else if field.kind == "integer" || field.kind == "weight" {
         out.push("{\"type\": \"integer\", \"minimum\": ")
         out.push_u64(field.min.to_u64())
         out.push(", \"maximum\": ")
         out.push_u64(field.max.to_u64())
+        if field.kind == "weight" { out.push(", \"multipleOf\": 100") }
         out.push("}")
+    } else if field.kind == "choice" {
+        out.push("{\"type\": \"string\", \"enum\": [")
+        let options: Vec<str> = theme_style_choices(field.key)
+        let i: u64 = 0u64
+        while i < options.len() {
+            if i > 0u64 { out.push(", ") }
+            th_pack_quote(mut out, options[i])
+            i = i + 1u64
+        }
+        out.push("]}")
+    } else if field.kind == "curve" {
+        out.push("{\"type\": \"string\", \"pattern\": \"^cubic-bezier[(]")
+        th_schema_curve_point(mut out)
+        out.push(", ?")
+        th_schema_curve_point(mut out)
+        out.push("[)]$\"}")
     } else {
         out.push("{\"type\": \"string\", \"minLength\": ")
         out.push_u64(field.min.to_u64())
@@ -106,9 +129,11 @@ priv fn th_schema_literal(mut out: str, field: ThemeField) {
     }
 }
 
-priv fn th_schema_tokens(mut out: str, fields: Vec<ThemeField>) {
+priv fn th_schema_tokens(mut out: str, fields: Vec<ThemeField>, description: str) {
     out.push("    \"tokens\": {\n")
-    out.push("      \"description\": \"Omitted fields inherit from the base. Aliases refer to fields in this variant.\",\n")
+    out.push("      \"description\": ")
+    th_pack_quote(mut out, description)
+    out.push(",\n")
     out.push("      \"type\": \"object\", \"additionalProperties\": false,\n")
     out.push("      \"properties\": {\n")
     let i: u64 = 0u64
@@ -152,7 +177,7 @@ pub fn theme_schema_json() -> str {
     th_schema_aliases(mut out, fields, "color")
     th_schema_aliases(mut out, fields, "integer")
     th_schema_aliases(mut out, fields, "font")
-    th_schema_tokens(mut out, fields)
+    th_schema_tokens(mut out, fields, "Omitted fields inherit from the base. Aliases refer to fields in this variant.")
     out.push("  }\n}\n")
     out
 }

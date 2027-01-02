@@ -1,0 +1,190 @@
+// The optional style file, stored beside a theme package. It adds depth that the
+// package contract cannot carry and never changes the package itself.
+namespace theme;
+
+pub struct ThemeStyleVariant {
+    pub mode: ThemeMode,
+    pub assignments: Vec<ThemeValue>,
+}
+
+/// The authored file. Aliases stay as written so that an editor can export them again.
+pub struct ThemeStyle {
+    pub id: str,
+    pub version: str,
+    pub variants: Vec<ThemeStyleVariant>,
+}
+
+pub fn theme_style_contract_id() -> str { "@ferro/theme-style@1" }
+
+priv fn th_style_is_number(kind: str) -> bool { kind == "integer" || kind == "weight" }
+
+@noinline
+priv fn th_style_read_values(tape: Vec<ThemeJsonToken>, obj: u64) -> Result<Vec<ThemeValue>, str> {
+    if obj >= tape.len() || tape[obj].kind != ThemeJsonKind.Object {
+        return Result<Vec<ThemeValue>, str>.Err("Expected a tokens object")
+    }
+    let values: Vec<ThemeValue> = Vec.new()
+    let pos: u64 = obj + 1u64
+    while pos < tape[obj].end {
+        let key: str = tape[pos].value
+        let kind: str = theme_style_field_type(key)
+        if kind.len() == 0u64 { return Result<Vec<ThemeValue>, str>.Err("Unknown token ${key}") }
+        let raw: ThemeJsonToken = tape[pos + 1u64]
+        let alias: bool = th_pack_is_alias(raw.value)
+        let number: bool = th_style_is_number(kind) && !alias
+        let expected: ThemeJsonKind = if number { ThemeJsonKind.Number } else { ThemeJsonKind.String }
+        if raw.kind != expected || raw.value.len() > 128u64 {
+            return Result<Vec<ThemeValue>, str>.Err("Wrong type or length for ${key}")
+        }
+        if alias {
+            let target: str = raw.value[1u64..raw.value.len() - 1u64]
+            if theme_style_field_type(target) != kind && theme_field_type(target) != kind {
+                return Result<Vec<ThemeValue>, str>.Err("Missing or incompatible reference in ${key}")
+            }
+        }
+        values.push(ThemeValue { key: key, value: raw.value })
+        pos = raw.end
+    }
+    Result<Vec<ThemeValue>, str>.Ok(values)
+}
+
+// Follow aliases through the style and then into the theme. An empty theme value
+// means "not known yet", which is enough to find cycles and missing references.
+priv fn th_style_resolve(values: Vec<ThemeValue>, theme: Vec<ThemeValue>) -> Result<Vec<ThemeValue>, str> {
+    let known: Vec<ThemeValue> = Vec.new()
+    let i: u64 = 0u64
+    while i < values.len() {
+        known.push(values[i])
+        i = i + 1u64
+    }
+    i = 0u64
+    while i < theme.len() {
+        known.push(theme[i])
+        i = i + 1u64
+    }
+    let all: Vec<ThemeValue> = match th_pack_resolve(known) {
+        .Ok(v) => v,
+        .Err(e) => return Result<Vec<ThemeValue>, str>.Err(e),
+    }
+    let resolved: Vec<ThemeValue> = Vec.new()
+    i = 0u64
+    while i < values.len() {
+        resolved.push(all[i])
+        i = i + 1u64
+    }
+    Result<Vec<ThemeValue>, str>.Ok(resolved)
+}
+
+@noinline
+priv fn th_style_read_variant(tape: Vec<ThemeJsonToken>, pos: u64, unknown: Vec<ThemeValue>) -> Result<ThemeStyleVariant, str> {
+    if !th_pack_shape(tape, pos, 2u64) { return Result<ThemeStyleVariant, str>.Err("Expected only mode and tokens") }
+    let mode: ThemeMode = match parse_theme_mode(th_pack_string(tape, pos, "mode")) {
+        .Some(m) => m,
+        .None => ThemeMode.System,
+    }
+    if mode == ThemeMode.System { return Result<ThemeStyleVariant, str>.Err("Unknown variant mode") }
+    let values: Vec<ThemeValue> = match th_style_read_values(tape, th_pack_member(tape, pos, "tokens")) {
+        .Ok(v) => v,
+        .Err(e) => return Result<ThemeStyleVariant, str>.Err(e),
+    }
+    let resolved: Vec<ThemeValue> = match th_style_resolve(values, unknown) {
+        .Ok(v) => v,
+        .Err(e) => return Result<ThemeStyleVariant, str>.Err(e),
+    }
+    // Check every value that does not wait for the theme.
+    let literals: Vec<ThemeValue> = Vec.new()
+    let i: u64 = 0u64
+    while i < resolved.len() {
+        if resolved[i].value.len() > 0u64 || values[i].value.len() == 0u64 { literals.push(resolved[i]) }
+        i = i + 1u64
+    }
+    let scratch: ThemeStyleTokens = th_style_blank()
+    let problem: str = th_style_assign(mut scratch, literals)
+    if problem.len() > 0u64 { return Result<ThemeStyleVariant, str>.Err(problem) }
+    Result<ThemeStyleVariant, str>.Ok(ThemeStyleVariant { mode: mode, assignments: values })
+}
+
+/// Check everything that the file alone can prove: structure, types, bounds and
+/// references. Contrast and theme values need the theme, so follow with
+/// `validate_theme_style_for_package` or `resolve_theme_style`.
+@noinline
+pub fn validate_theme_style_json(source: str) -> Result<ThemeStyle, str> {
+    let tape: Vec<ThemeJsonToken> = match scan_theme_json(source) {
+        .Ok(t) => t,
+        .Err(e) => return Result<ThemeStyle, str>.Err(e),
+    }
+    if !th_pack_shape(tape, 0u64, 5u64) { return Result<ThemeStyle, str>.Err("Unexpected style fields") }
+    let schema: u64 = th_pack_member(tape, 0u64, "schema_version")
+    if schema >= tape.len() || tape[schema].kind != ThemeJsonKind.Number || tape[schema].value != "1"
+        || th_pack_string(tape, 0u64, "contract_id") != theme_style_contract_id() {
+        return Result<ThemeStyle, str>.Err("Unsupported schema or contract")
+    }
+    let id: str = th_pack_string(tape, 0u64, "id")
+    let version: str = th_pack_string(tape, 0u64, "version")
+    if !valid_theme_slug(id) || !th_pack_version(version) {
+        return Result<ThemeStyle, str>.Err("Invalid theme ID or version")
+    }
+    let idx: u64 = th_pack_member(tape, 0u64, "variants")
+    if idx >= tape.len() || tape[idx].kind != ThemeJsonKind.Array || tape[idx].end == idx + 1u64 {
+        return Result<ThemeStyle, str>.Err("Expected at least one variant")
+    }
+    let unknown: Vec<ThemeValue> = Vec.new()
+    let fields: Vec<ThemeField> = theme_fields()
+    let i: u64 = 0u64
+    while i < fields.len() {
+        unknown.push(ThemeValue { key: fields[i].key, value: "" })
+        i = i + 1u64
+    }
+    let variants: Vec<ThemeStyleVariant> = Vec.new()
+    let pos: u64 = idx + 1u64
+    while pos < tape[idx].end {
+        let variant: ThemeStyleVariant = match th_style_read_variant(tape, pos, unknown) {
+            .Ok(v) => v,
+            .Err(e) => return Result<ThemeStyle, str>.Err(e),
+        }
+        let j: u64 = 0u64
+        while j < variants.len() {
+            if variants[j].mode == variant.mode { return Result<ThemeStyle, str>.Err("Duplicate mode") }
+            j = j + 1u64
+        }
+        variants.push(variant)
+        pos = tape[pos].end
+    }
+    Result<ThemeStyle, str>.Ok(ThemeStyle { id: id, version: version, variants: variants })
+}
+
+/// Write the authored values again, with their aliases and in their own order.
+pub fn export_theme_style_json(style: ThemeStyle) -> str {
+    let out: str = "{\"schema_version\":1,\"contract_id\":"
+    th_pack_quote(mut out, theme_style_contract_id())
+    out.push(",\"id\":")
+    th_pack_quote(mut out, style.id)
+    out.push(",\"version\":")
+    th_pack_quote(mut out, style.version)
+    out.push(",\"variants\":[")
+    let i: u64 = 0u64
+    while i < style.variants.len() {
+        if i > 0u64 { out.push(",") }
+        let variant: ThemeStyleVariant = style.variants[i]
+        out.push("{\"mode\":")
+        th_pack_quote(mut out, theme_mode_name(variant.mode))
+        out.push(",\"tokens\":{")
+        let j: u64 = 0u64
+        while j < variant.assignments.len() {
+            let assignment: ThemeValue = variant.assignments[j]
+            if j > 0u64 { out.push(",") }
+            th_pack_quote(mut out, assignment.key)
+            out.push(":")
+            if th_style_is_number(theme_style_field_type(assignment.key)) && !th_pack_is_alias(assignment.value) {
+                out.push(assignment.value)
+            } else {
+                th_pack_quote(mut out, assignment.value)
+            }
+            j = j + 1u64
+        }
+        out.push("}}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}

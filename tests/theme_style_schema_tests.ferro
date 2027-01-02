@@ -1,0 +1,103 @@
+namespace theme.tests;
+
+priv fn th_style_schema_member(t: Vec<ThemeJsonToken>, parent: u64, key: str) -> u64 {
+    assert parent < t.len() && t[parent].kind == ThemeJsonKind.Object
+    let p: u64 = parent + 1u64
+    while p < t[parent].end {
+        if t[p].value == key { return p + 1u64 }
+        p = t[p + 1u64].end
+    }
+    assert false
+    0u64
+}
+
+priv fn th_style_schema_tape() -> Vec<ThemeJsonToken> {
+    match scan_theme_json(theme_style_schema_json()) {
+        .Ok(t) => t,
+        .Err(_e) => Vec.new(),
+    }
+}
+
+test "the style schema describes the file envelope and its variants" {
+    let t: Vec<ThemeJsonToken> = th_style_schema_tape()
+    assert t.len() > 0u64
+    assert t[th_style_schema_member(t, 0u64, "additionalProperties")].value == "false"
+    let required: u64 = th_style_schema_member(t, 0u64, "required")
+    assert t[required].end - required == 6u64
+    let props: u64 = th_style_schema_member(t, 0u64, "properties")
+    assert t[th_style_schema_member(t, th_style_schema_member(t, props, "contract_id"), "const")].value == "@ferro/theme-style@1"
+    assert t[th_style_schema_member(t, th_style_schema_member(t, props, "variants"), "maxItems")].value == "3"
+    let variant: u64 = th_style_schema_member(t, th_style_schema_member(t, 0u64, "\$defs"), "variant")
+    assert t[th_style_schema_member(t, variant, "additionalProperties")].value == "false"
+    let modes: u64 = th_style_schema_member(t, th_style_schema_member(t, th_style_schema_member(t, variant, "properties"), "mode"), "enum")
+    assert t[modes].end - modes == 4u64
+}
+
+test "the style schema has every token with its bounds and its own kind of alias" {
+    let t: Vec<ThemeJsonToken> = th_style_schema_tape()
+    assert t.len() > 0u64
+    let defs: u64 = th_style_schema_member(t, 0u64, "\$defs")
+    let tokens: u64 = th_style_schema_member(t, defs, "tokens")
+    assert t[th_style_schema_member(t, tokens, "additionalProperties")].value == "false"
+    let props: u64 = th_style_schema_member(t, tokens, "properties")
+    let fields: Vec<ThemeField> = theme_style_fields()
+    let i: u64 = 0u64
+    while i < fields.len() {
+        let f: ThemeField = fields[i]
+        let kind: str = f.kind
+        let union: u64 = th_style_schema_member(t, th_style_schema_member(t, props, f.key), "oneOf")
+        let literal: u64 = union + 1u64
+        assert t[th_style_schema_member(t, t[literal].end, "\$ref")].value == "#/\$defs/${kind}Alias"
+        if kind == "choice" {
+            let options: Vec<str> = theme_style_choices(f.key)
+            let list: u64 = th_style_schema_member(t, literal, "enum")
+            assert t[list].end - list - 1u64 == options.len()
+            let j: u64 = 0u64
+            while j < options.len() {
+                assert t[list + 1u64 + j].value == options[j]
+                j = j + 1u64
+            }
+        } else if kind == "curve" {
+            assert t[th_style_schema_member(t, literal, "pattern")].value.contains("cubic-bezier")
+        } else if kind != "color" {
+            let low: str = ""
+            let high: str = ""
+            low.push_u64(f.min.to_u64())
+            high.push_u64(f.max.to_u64())
+            assert t[th_style_schema_member(t, literal, "type")].value == "integer"
+            assert t[th_style_schema_member(t, literal, "minimum")].value == low
+            assert t[th_style_schema_member(t, literal, "maximum")].value == high
+        }
+        if kind == "weight" { assert t[th_style_schema_member(t, literal, "multipleOf")].value == "100" }
+        i = i + 1u64
+    }
+}
+
+test "style aliases may name a style token or a package field of the same kind" {
+    let t: Vec<ThemeJsonToken> = th_style_schema_tape()
+    assert t.len() > 0u64
+    let defs: u64 = th_style_schema_member(t, 0u64, "\$defs")
+    let fields: Vec<ThemeField> = theme_style_fields()
+    let package: Vec<ThemeField> = theme_fields()
+    let i: u64 = 0u64
+    while i < package.len() {
+        if package[i].kind != "font" { fields.push(package[i]) }
+        i = i + 1u64
+    }
+    let options: u64 = 0u64
+    let kinds: Vec<str> = Vec.new()
+    kinds.push("color")
+    kinds.push("integer")
+    kinds.push("weight")
+    kinds.push("curve")
+    kinds.push("choice")
+    i = 0u64
+    while i < kinds.len() {
+        let kind: str = kinds[i]
+        let list: u64 = th_style_schema_member(t, th_style_schema_member(t, defs, "${kind}Alias"), "enum")
+        options = options + t[list].end - list - 1u64
+        i = i + 1u64
+    }
+    assert options == fields.len()
+    assert theme_style_schema_json().contains("\"{accent}\"") && theme_style_schema_json().contains("\"{heading_weight}\"")
+}

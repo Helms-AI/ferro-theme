@@ -1,0 +1,295 @@
+namespace theme.tests;
+
+// Cobalt, paper and high contrast bases, so a new palette for one built-in theme cannot move these tests.
+priv fn th_ink_package() -> str {
+    "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"name\":\"Ink\",\"version\":\"1.2.0\",\"variants\":[{\"mode\":\"dark\",\"base\":\"cobalt\",\"tokens\":{\"radius_sm\":6}},{\"mode\":\"light\",\"base\":\"paper\",\"tokens\":{}},{\"mode\":\"high-contrast\",\"base\":\"high-contrast\",\"tokens\":{}}]}"
+}
+
+priv fn th_ink_style(variants: str) -> str {
+    "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"ink\",\"version\":\"1.2.0\",\"variants\":[${variants}]}"
+}
+
+priv fn th_ink_prefs(id: str) -> ThemePreferences {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = id
+    prefs.revision = 4u64
+    prefs
+}
+
+priv fn th_ink_env(mode: ThemeMode) -> ThemeEnvironment {
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.is_dark = mode != ThemeMode.Light
+    env.high_contrast = mode == ThemeMode.HighContrast
+    env
+}
+
+priv fn th_ink_parsed(source: str) -> Option<ThemePackage> {
+    match validate_theme_package_json(source) {
+        .Ok(p) => Option<ThemePackage>.Some(p),
+        .Err(_e) => Option<ThemePackage>.None,
+    }
+}
+
+priv fn th_ink_snapshot(package: str, mode: ThemeMode) -> ThemeSnapshot {
+    match validate_theme_package_json(package) {
+        .Ok(p) => resolve_theme_package_snapshot(th_ink_prefs("artist.ink"), th_ink_env(mode), "artist", p, 9u64),
+        .Err(_e) => resolve_theme_snapshot(ThemePreferences.default(), th_ink_env(mode)),
+    }
+}
+
+priv fn th_ink_resolve(style: str, mode: ThemeMode) -> ThemeStyleSnapshot {
+    let package: str = th_ink_package()
+    resolve_theme_style(th_ink_snapshot(package, mode), th_ink_parsed(package), style)
+}
+
+priv fn th_ink_plain(style: ThemeStyleSnapshot, mode: ThemeMode) -> bool {
+    let t: ThemeTokens = th_ink_snapshot(th_ink_package(), mode).tokens
+    emit_theme_style_css_vars(t, style.tokens) == emit_theme_style_css_vars(t, derive_theme_style_tokens(t, mode))
+        && emit_theme_style_css_vars(t, style.tokens).len() > 0u64
+}
+
+test "a matching style is applied to the active variant, with aliases to the theme" {
+    let src: str = th_ink_style("{\"mode\":\"light\",\"tokens\":{\"shadow_color\":\"#3b2a14\",\"shadow_strength\":14,\"radius_md\":\"{space_lg}\",\"link\":\"{text_primary}\",\"code_type\":\"{link}\"}}")
+    let s: ThemeStyleSnapshot = th_ink_resolve(src, ThemeMode.Light)
+    let t: ThemeTokens = th_ink_snapshot(th_ink_package(), ThemeMode.Light).tokens
+    assert s.status == ThemeStyleStatus.Applied && s.reason == ""
+    assert rgb_to_hex(s.tokens.shadow_color) == "#3b2a14" && s.tokens.shadow_strength == 14u32
+    assert s.tokens.radius_md == t.space_lg
+    assert rgb_eq(s.tokens.link, t.text_primary) && rgb_eq(s.tokens.code_type, t.text_primary)
+    assert s.tokens.radius_lg == t.radius_lg
+}
+
+test "no style file gives the theme's own look" {
+    let s: ThemeStyleSnapshot = th_ink_resolve("", ThemeMode.Dark)
+    assert s.status == ThemeStyleStatus.None && s.reason == ""
+    assert th_ink_plain(s, ThemeMode.Dark)
+}
+
+test "a style without the active mode leaves that mode alone and says so" {
+    let src: str = th_ink_style("{\"mode\":\"light\",\"tokens\":{\"radius_md\":30}}")
+    let s: ThemeStyleSnapshot = th_ink_resolve(src, ThemeMode.Dark)
+    assert s.status == ThemeStyleStatus.None
+    assert s.reason == "The style has no dark variant"
+    assert th_ink_plain(s, ThemeMode.Dark)
+}
+
+test "another ID, another version or a mode that the theme lacks is a mismatch" {
+    let other: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"oil\",\"version\":\"1.2.0\",\"variants\":[{\"mode\":\"dark\",\"tokens\":{\"radius_md\":30}}]}"
+    let old: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"ink\",\"version\":\"1.1.0\",\"variants\":[{\"mode\":\"dark\",\"tokens\":{\"radius_md\":30}}]}"
+    let a: ThemeStyleSnapshot = th_ink_resolve(other, ThemeMode.Dark)
+    let b: ThemeStyleSnapshot = th_ink_resolve(old, ThemeMode.Dark)
+    assert a.status == ThemeStyleStatus.Mismatch && a.reason == "The style is for oil 1.2.0, and the theme is ink 1.2.0"
+    assert b.status == ThemeStyleStatus.Mismatch && b.reason == "The style is for ink 1.1.0, and the theme is ink 1.2.0"
+    assert th_ink_plain(a, ThemeMode.Dark) && th_ink_plain(b, ThemeMode.Dark)
+
+    let dark_only: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"name\":\"Ink\",\"version\":\"1.2.0\",\"variants\":[{\"mode\":\"dark\",\"base\":\"cobalt\",\"tokens\":{}}]}"
+    let both: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{}},{\"mode\":\"light\",\"tokens\":{}}")
+    let c: ThemeStyleSnapshot = resolve_theme_style(th_ink_snapshot(dark_only, ThemeMode.Dark), th_ink_parsed(dark_only), both)
+    assert c.status == ThemeStyleStatus.Mismatch && c.reason == "The theme has no light variant"
+}
+
+test "a style never applies to a built-in theme or to a snapshot of another package" {
+    let src: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"radius_md\":30}}")
+    let builtin: ThemeSnapshot = resolve_theme_snapshot(th_ink_prefs("cobalt"), th_ink_env(ThemeMode.Dark))
+    assert resolve_theme_style(builtin, Option<ThemePackage>.None, src).status == ThemeStyleStatus.Mismatch
+    assert resolve_theme_style(builtin, Option<ThemePackage>.None, "").status == ThemeStyleStatus.None
+    assert resolve_theme_style(builtin, th_ink_parsed(th_ink_package()), src).status == ThemeStyleStatus.Mismatch
+}
+
+test "an invalid style is ignored and the host can read why" {
+    let bad: ThemeStyleSnapshot = th_ink_resolve("{oops", ThemeMode.Dark)
+    assert bad.status == ThemeStyleStatus.Invalid && bad.reason.len() > 0u64
+    assert th_ink_plain(bad, ThemeMode.Dark)
+    // The theme value exists, but 8 pixels is too small for body text.
+    let small: ThemeStyleSnapshot = th_ink_resolve(th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"radius_md\":30,\"body_size_px\":\"{space_sm}\"}}"), ThemeMode.Dark)
+    assert small.status == ThemeStyleStatus.Invalid && small.reason == "expected an integer in range for body_size_px"
+    assert th_ink_plain(small, ThemeMode.Dark)
+}
+
+test "a style that cannot be read is refused as a whole" {
+    let s: ThemeStyleSnapshot = th_ink_resolve(th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"radius_md\":30,\"hover_bg\":\"#ffffff\"}}"), ThemeMode.Dark)
+    assert s.status == ThemeStyleStatus.ContrastFailed && s.reason == "dark failed text_primary_on_hover_bg"
+    assert th_ink_plain(s, ThemeMode.Dark)
+    let code: str = "{\"mode\":\"light\",\"tokens\":{\"code_string\":\"#ffffff\"}}"
+    assert th_ink_resolve(th_ink_style(code), ThemeMode.Light).reason == "light failed code_string_on_terminal_bg"
+}
+
+test "high contrast asks for 7 to 1 and bright black for 3 to 1" {
+    // #8a8a8a reads at about 6:1 on black.
+    let gray: str = "{\"mode\":\"high-contrast\",\"tokens\":{\"code_comment\":\"#8a8a8a\"}}"
+    assert th_ink_resolve(th_ink_style(gray), ThemeMode.HighContrast).status == ThemeStyleStatus.ContrastFailed
+    let black: str = "{\"mode\":\"high-contrast\",\"tokens\":{\"terminal_ansi_bright_black\":\"#8a8a8a\"}}"
+    assert th_ink_resolve(th_ink_style(black), ThemeMode.HighContrast).status == ThemeStyleStatus.Applied
+    let dim: str = "{\"mode\":\"dark\",\"tokens\":{\"terminal_ansi_bright_black\":\"#303030\"}}"
+    assert th_ink_resolve(th_ink_style(dim), ThemeMode.Dark).status == ThemeStyleStatus.ContrastFailed
+}
+
+test "colors that match the terminal background by nature are not checked" {
+    let dark: str = "{\"mode\":\"dark\",\"tokens\":{\"terminal_ansi_black\":\"#000000\"}}"
+    let light: str = "{\"mode\":\"light\",\"tokens\":{\"terminal_ansi_white\":\"#ffffff\",\"terminal_ansi_bright_white\":\"#ffffff\"}}"
+    assert th_ink_resolve(th_ink_style(dark), ThemeMode.Dark).status == ThemeStyleStatus.Applied
+    assert th_ink_resolve(th_ink_style(light), ThemeMode.Light).status == ThemeStyleStatus.Applied
+    let swapped: str = "{\"mode\":\"light\",\"tokens\":{\"terminal_ansi_black\":\"#ffffff\"}}"
+    assert th_ink_resolve(th_ink_style(swapped), ThemeMode.Light).status == ThemeStyleStatus.ContrastFailed
+}
+
+test "the missing half of a text and background pair is fitted to the half that is set" {
+    let s: ThemeStyleSnapshot = th_ink_resolve(th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"selected_bg\":\"#fde68a\",\"diff_added_bg\":\"#bbf7d0\",\"diff_removed\":\"#ff6b6b\"}}"), ThemeMode.Dark)
+    assert s.status == ThemeStyleStatus.Applied
+    assert wcag_contrast_x100(s.tokens.selected_fg, s.tokens.selected_bg) >= 450u64
+    assert wcag_contrast_x100(s.tokens.diff_added, s.tokens.diff_added_bg) >= 450u64
+    assert wcag_contrast_x100(s.tokens.diff_removed, s.tokens.diff_removed_bg) >= 450u64
+}
+
+test "a theme with a dark terminal in a light variant still takes a style" {
+    let package: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"name\":\"Ink\",\"version\":\"1.2.0\",\"variants\":[{\"mode\":\"light\",\"base\":\"paper\",\"tokens\":{\"terminal_bg\":\"#000000\",\"terminal_fg\":\"#ffffff\",\"terminal_ansi_muted\":\"#cccccc\",\"terminal_selection_bg\":\"#333333\"}}]}"
+    match th_ink_parsed(package) {
+        .Some(_p) => (),
+        .None => { assert false },
+    }
+    let src: str = th_ink_style("{\"mode\":\"light\",\"tokens\":{\"radius_md\":30,\"terminal_ansi_black\":\"#000000\"}}")
+    let s: ThemeStyleSnapshot = resolve_theme_style(th_ink_snapshot(package, ThemeMode.Light), th_ink_parsed(package), src)
+    assert s.status == ThemeStyleStatus.Applied && s.tokens.radius_md == 30u32
+}
+
+test "text on an overlay and the order of data ranges are checked" {
+    let overlay: str = "{\"mode\":\"dark\",\"tokens\":{\"overlay_bg\":\"#c0c0c0\"}}"
+    assert th_ink_resolve(th_ink_style(overlay), ThemeMode.Dark).reason == "dark failed text_primary_on_overlay_bg"
+    let steps: str = "{\"mode\":\"dark\",\"tokens\":{\"chart_sequential_1\":\"#101010\",\"chart_sequential_2\":\"#303030\",\"chart_sequential_3\":\"#505050\",\"chart_sequential_4\":\"#707070\",\"chart_sequential_5\":\"#909090\"}}"
+    assert th_ink_resolve(th_ink_style(steps), ThemeMode.Dark).status == ThemeStyleStatus.Applied
+    let down: str = "{\"mode\":\"dark\",\"tokens\":{\"chart_sequential_1\":\"#909090\",\"chart_sequential_2\":\"#707070\",\"chart_sequential_3\":\"#505050\",\"chart_sequential_4\":\"#303030\",\"chart_sequential_5\":\"#101010\"}}"
+    assert th_ink_resolve(th_ink_style(down), ThemeMode.Dark).status == ThemeStyleStatus.Applied
+    let flat: str = "{\"mode\":\"dark\",\"tokens\":{\"chart_sequential_1\":\"#101010\",\"chart_sequential_2\":\"#303030\",\"chart_sequential_3\":\"#303030\",\"chart_sequential_4\":\"#707070\",\"chart_sequential_5\":\"#909090\"}}"
+    let s: ThemeStyleSnapshot = th_ink_resolve(th_ink_style(flat), ThemeMode.Dark)
+    assert s.status == ThemeStyleStatus.ContrastFailed && s.reason == "dark failed chart_sequential_order"
+    let middle: str = "{\"mode\":\"dark\",\"tokens\":{\"chart_diverging_1\":\"#808080\",\"chart_diverging_3\":\"#8a8a8a\",\"chart_diverging_5\":\"#ffffff\"}}"
+    assert th_ink_resolve(th_ink_style(middle), ThemeMode.Dark).reason == "dark failed chart_diverging_1_on_chart_diverging_3"
+}
+
+test "reduced motion and density keep their say over a style" {
+    let package: str = th_ink_package()
+    let src: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"press_scale_percent\":96,\"motion_easing\":\"cubic-bezier(0.34, 1.56, 0.64, 1)\"}}")
+    match validate_theme_package_json(package) {
+        .Ok(p) => {
+            let prefs: ThemePreferences = th_ink_prefs("artist.ink")
+            prefs.density = DensityMode.Compact
+            let env: ThemeEnvironment = th_ink_env(ThemeMode.Dark)
+            let moving: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, "artist", p, 1u64)
+            env.reduced_motion = true
+            let still: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, "artist", p, 1u64)
+            let a: ThemeStyleTokens = resolve_theme_style(moving, Option<ThemePackage>.Some(p), src).tokens
+            let b: ThemeStyleSnapshot = resolve_theme_style(still, Option<ThemePackage>.Some(p), src)
+            assert a.press_scale_percent == 96u32 && a.motion_easing == "cubic-bezier(0.34,1.56,0.64,1)"
+            assert b.status == ThemeStyleStatus.Applied && b.tokens.press_scale_percent == 100u32
+            assert apply_theme_style(still.tokens, b.tokens).dur_med_ms == 0u32
+            // The user's density sets the line height unless the style does.
+            assert a.body_line_height_percent == 140u32
+            let tall: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"body_line_height_percent\":170}}")
+            assert resolve_theme_style(moving, Option<ThemePackage>.Some(p), tall).tokens.body_line_height_percent == 170u32
+            assert resolve_theme_style(moving, Option<ThemePackage>.Some(p), "").tokens.body_line_height_percent == 140u32
+        },
+        .Err(_e) => { assert false },
+    }
+}
+
+test "an editor can check every variant of a style against its theme" {
+    let good: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"link\":\"#93c5fd\"}},{\"mode\":\"light\",\"tokens\":{\"link\":\"#1e3a8a\"}}")
+    let bad: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"link\":\"#93c5fd\"}},{\"mode\":\"light\",\"tokens\":{\"link\":\"#93c5fd\"}}")
+    match validate_theme_package_json(th_ink_package()) {
+        .Ok(p) => {
+            match validate_theme_style_for_package(good, p) {
+                .Ok(s) => { assert s.variants.len() == 2u64 },
+                .Err(_e) => { assert false },
+            }
+            match validate_theme_style_for_package(bad, p) {
+                .Ok(_s) => { assert false },
+                .Err(e) => { assert e == "light failed link_on_bg_canvas" },
+            }
+        },
+        .Err(_e) => { assert false },
+    }
+}
+
+priv fn th_ink_host(theme: str, package: str, style: str) -> str {
+    resolve_theme_style_json(emit_theme_preferences_json(th_ink_prefs(theme)), package, style, true, false, true, 77u64)
+}
+
+priv fn th_ink_tape(raw: str) -> Vec<ThemeJsonToken> {
+    match scan_theme_json(raw) {
+        .Ok(tape) => tape,
+        .Err(_e) => Vec.new(),
+    }
+}
+
+// The tape lists the keys in order, so a flat search finds a unique key.
+priv fn th_ink_value(t: Vec<ThemeJsonToken>, key: str) -> ThemeJsonToken {
+    let i: u64 = 0u64
+    while i + 1u64 < t.len() {
+        if t[i].value == key { return t[i + 1u64] }
+        i = i + 1u64
+    }
+    assert false
+    t[0u64]
+}
+
+test "a host reads the resolved style in one call with every token in registry order" {
+    let raw: str = th_ink_host("artist.ink", th_ink_package(), th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"radius_md\":30,\"heading_weight\":800}}"))
+    let t: Vec<ThemeJsonToken> = th_ink_tape(raw)
+    assert t.len() > 0u64
+    assert th_ink_value(t, "schema_version").value == "1"
+    assert th_ink_value(t, "contract_id").value == "@ferro/theme-style-snapshot@1"
+    assert th_ink_value(t, "id").value == "artist.ink" && th_ink_value(t, "mode").value == "dark"
+    assert th_ink_value(t, "status").value == "applied" && th_ink_value(t, "reason").value == ""
+    assert th_ink_value(t, "revision").value == "4" && th_ink_value(t, "content_revision").value == "77"
+    assert th_ink_value(t, "radius_md").value == "30" && th_ink_value(t, "heading_weight").value == "800"
+    let fields: Vec<ThemeField> = theme_style_fields()
+    let p: u64 = 1u64
+    while t[p].value != "tokens" { p = t[p + 1u64].end }
+    assert t[p + 1u64].end - p == 2u64 + fields.len() * 2u64
+    let i: u64 = 0u64
+    while i < fields.len() {
+        assert t[p + 2u64 + i * 2u64].value == fields[i].key
+        i = i + 1u64
+    }
+    assert th_ink_value(t, "shadow_md").value == ElevationScale.dark().md
+}
+
+test "a resolved style has its own contract and is never read as a style file" {
+    assert theme_style_contract_id() == "@ferro/theme-style@1"
+    assert theme_style_snapshot_contract_id() == "@ferro/theme-style-snapshot@1"
+    assert theme_style_snapshot_contract_id() != theme_style_contract_id()
+    let raw: str = th_ink_host("artist.ink", th_ink_package(), th_ink_style("{\"mode\":\"dark\",\"tokens\":{}}"))
+    assert raw.len() > 0u64
+    match validate_theme_style_json(raw) {
+        .Ok(_s) => { assert false },
+        .Err(e) => { assert e == "Unexpected style fields" },
+    }
+    // The ID alone is enough to refuse it, even in the shape of a file.
+    match validate_theme_style_json("{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style-snapshot@1\",\"id\":\"ink\",\"version\":\"1.2.0\",\"variants\":[{\"mode\":\"dark\",\"tokens\":{}}]}") {
+        .Ok(_s) => { assert false },
+        .Err(e) => { assert e == "Unsupported schema or contract" },
+    }
+}
+
+test "a host gets today's look and a status whenever the style cannot be used" {
+    let style: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"radius_md\":30}}")
+    let plain: str = th_ink_host("artist.ink", th_ink_package(), "")
+    assert th_ink_value(th_ink_tape(plain), "status").value == "none"
+    assert th_ink_value(th_ink_tape(plain), "radius_md").value == "12"
+    let broken: Vec<ThemeJsonToken> = th_ink_tape(th_ink_host("artist.ink", th_ink_package(), "{\"a\":\"\u{22}"))
+    assert th_ink_value(broken, "status").value == "invalid" && th_ink_value(broken, "radius_md").value == "12"
+    let dull: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{\"link\":\"#000000\"}}")
+    assert th_ink_value(th_ink_tape(th_ink_host("artist.ink", th_ink_package(), dull)), "status").value == "contrast-failed"
+    assert th_ink_value(th_ink_tape(th_ink_host("cobalt", "", style)), "status").value == "mismatch"
+    let big: str = style
+    while big.len() <= 262144u64 { big.push("                                                                ") }
+    assert th_ink_value(th_ink_tape(th_ink_host("artist.ink", th_ink_package(), big)), "status").value == "invalid"
+}
+
+test "the style call rejects exactly what the theme call rejects" {
+    let style: str = th_ink_style("{\"mode\":\"dark\",\"tokens\":{}}")
+    assert th_ink_host("artist.ink", "{}", style) == ""
+    assert th_ink_host("artist.other", th_ink_package(), style) == ""
+    assert th_ink_host("cobalt", th_ink_package(), style) == ""
+    assert resolve_theme_style_json("{}", th_ink_package(), style, true, false, false, 0u64) == ""
+}
