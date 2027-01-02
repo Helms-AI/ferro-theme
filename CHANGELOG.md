@@ -11,6 +11,12 @@ This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (
 - `emit_theme_style_css_vars` writes the style as a separate CSS block. `theme_style_schema_json` generates `schema/theme-style-v1.schema.json`.
 - WebAssembly hosts can export `resolve_theme_style_json`, which takes the inputs of `resolve_theme_snapshot_json` plus the style file. Its output has its own contract, `@ferro/theme-style-snapshot@1`. The package schema, snapshots and existing CSS keep the same bytes.
 
+## [0.6.1] — 2027-01-01
+
+### Fixed
+- Projects with their own `main()` can depend on this package again. 0.6.0 also compiled the website's `live.ferro` into every dependent, which stopped the build with `invalid redefinition of function 'ferro_user_main'`. Use 0.6.1 instead of 0.6.0.
+- CI now builds and runs a small dependent project (`ci/dependent.sh`).
+
 ## [0.6.0] — 2027-01-01
 
 ### Added
