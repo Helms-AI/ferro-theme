@@ -27,6 +27,12 @@ Strictly 1 provider per file under `src/theme/providers/`:
 | `cobalt-light` | `CobaltLightTheme` | Light | WCAG 2.1 AA (`>= 4.5:1`, 12/12 checks) |
 | `high-contrast` | `HighContrastTheme` | Dark | WCAG 2.1 AAA (`>= 7.0:1`, 12/12 checks) |
 
+Use `accent` (`--ui-accent`) for fills and `accent_text` (`--ui-accent-text`) for
+accent-colored words and links. The crimson fill of `ferro` is too dark to read as
+text on its dark backgrounds, so its accent text is coral (`#ff978b`). In the other
+built-in themes both values are the same. A patch or package that changes the accent
+gets a readable accent text automatically, unless the package sets `accent_text`.
+
 Custom brand themes plug in externally via `impl ThemeProvider` or WCAG-gated `apply_theme_patch`.
 
 ## Portable theme packages
@@ -102,7 +108,7 @@ The released `theme.wasm` also exports `resolve_theme_snapshot_json`. Pass
 the original preference JSON, the unmodified installed package (an empty
 string for a built-in), the system dark, high-contrast and reduced-motion
 flags, then a 64-bit content revision. The engine returns the same snapshot
-as the native API, including 67 resolved fields. Preserve the last good
+as the native API, including 68 resolved fields. Preserve the last good
 snapshot on malformed input, mismatched identity, a trap or an empty result.
 For initial startup without a preference, supply the default record with
 `theme` set to `ferro` and revision zero.
