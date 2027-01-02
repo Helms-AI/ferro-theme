@@ -3,6 +3,11 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [Unreleased]
+
+### Changed
+- The dark `ferro` theme uses the night palette of the Ferro product characters: canvas `#05070f`, surface `#0e1422`, raised `#182135`, with matching borders and rail. Text, crimson and status colors stay the same.
+
 ## [0.5.0] — 2027-01-01
 
 ### Added

@@ -46,7 +46,7 @@ There is a [list of all 160 values](values), with the ones for light and dark si
 Browsers only fade a custom property when they know that it’s a colour. This page does it like this:
 
 ```css
-@property --ui-bg-canvas { syntax: '<color>'; inherits: true; initial-value: #0b0d12; }
+@property --ui-bg-canvas { syntax: '<color>'; inherits: true; initial-value: #05070f; }
 :root { transition: --ui-bg-canvas 700ms; }
 ```
 

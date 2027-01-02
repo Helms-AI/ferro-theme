@@ -88,8 +88,8 @@ test "th_04_all_seven_brand_neutral_providers_pass_wcag_aa_and_hc_passes_aaa" {
 
     // Verify anodized rail, hairline border_row & reasoning tokens on ferro dark
     let fk: ThemeTokens = FerroTheme.new().tokens()
-    assert rgb_to_hex(fk.bg_rail) == "#101319"
-    assert rgb_to_hex(fk.border_row) == "#232938"
+    assert rgb_to_hex(fk.bg_rail) == "#0a0f1b"
+    assert rgb_to_hex(fk.border_row) == "#1d2740"
     assert rgb_to_hex(fk.reason) == "#a78bfa"
     assert rgb_to_hex(fl.reason) == "#7c3aed"
 }
@@ -243,4 +243,14 @@ test "patches cannot erase contrast on selected terminal text" {
         .Err(report) => !report.ok,
     }
     assert rejected
+}
+
+test "the dark Ferro theme wears the night palette" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let css: str = emit_theme_css_vars(t)
+    assert css.contains("--ui-bg-canvas: #05070f;")
+    assert css.contains("--ui-bg-surface: #0e1422;")
+    assert css.contains("--ui-bg-elevated: #182135;")
+    assert css.contains("--ui-border-subtle: #222d45;")
+    assert css.contains("--ui-border-strong: #3b4a6b;")
 }
