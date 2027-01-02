@@ -9,6 +9,7 @@
   "pure_ferro": ["src", "tests"],
   "tests": [
     ["ferro", "check", "."],
-    ["ferro", "test", "."]
+    ["ferro", "test", "."],
+    ["sh", "ci/dependent.sh"]
   ]
 }

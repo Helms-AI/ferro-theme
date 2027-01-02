@@ -1,4 +1,4 @@
-/** Ferro Theme 0.3.1, compiled to WebAssembly from `ferro/live.ferro`. */
+/** Ferro Theme 0.3.1, compiled to WebAssembly from `ferro/live_tests.ferro`. */
 export const THEMES = ['ferro', 'ferro-light', 'obsidian', 'paper', 'cobalt', 'cobalt-light', 'high-contrast'] as const;
 export type ThemeId = (typeof THEMES)[number];
 
