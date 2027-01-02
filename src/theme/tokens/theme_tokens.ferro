@@ -18,6 +18,7 @@ pub struct ThemeTokens {
     pub text_muted: Rgb,
     pub accent: Rgb,
     pub accent_fg: Rgb,
+    pub accent_text: Rgb,
     pub success: Rgb,
     pub warning: Rgb,
     pub danger: Rgb,
@@ -75,6 +76,7 @@ pub fn default_theme_tokens() -> ThemeTokens {
         text_muted: z,
         accent: z,
         accent_fg: z,
+        accent_text: z,
         success: z,
         warning: z,
         danger: z,
@@ -183,6 +185,8 @@ pub fn populate_theme_tokens_into(
         out.reason = if is_dark { Rgb { r: 167u8, g: 139u8, b: 250u8 } } else { Rgb { r: 124u8, g: 58u8, b: 237u8 } }
         out.reason_soft = if is_dark { Rgb { r: 33u8, g: 25u8, b: 54u8 } } else { Rgb { r: 243u8, g: 232u8, b: 255u8 } }
     }
+
+    out.accent_text = readable_accent_text(out)
 
     out.radius_sm = rad.sm
     out.radius_md = rad.md

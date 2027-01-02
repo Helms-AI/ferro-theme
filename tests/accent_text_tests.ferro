@@ -1,0 +1,84 @@
+namespace theme.tests;
+
+priv fn th_accent_text_readable(t: ThemeTokens, required: u64) -> bool {
+    wcag_contrast_x100(t.accent_text, t.bg_canvas) >= required
+        && wcag_contrast_x100(t.accent_text, t.bg_surface) >= required
+        && wcag_contrast_x100(t.accent_text, t.bg_elevated) >= required
+}
+
+priv fn th_accent_text_pack(values: str) -> str {
+    let raw: str = "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"name\":\"Ink\",\"version\":\"1.0.0\",\"variants\":[{\"mode\":\"dark\",\"base\":\"ferro\",\"tokens\":{"
+    raw.push(values)
+    raw.push("}}]}")
+    raw
+}
+
+test "the dark ferro theme writes accent text in coral and keeps the crimson fill" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    assert rgb_to_hex(t.accent) == "#dc2626"
+    assert rgb_to_hex(t.accent_text) == "#ff978b"
+}
+
+test "accent text is readable on every background of each built-in theme" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        assert th_accent_text_readable(t, if t.id == "high-contrast" { 700u64 } else { 450u64 })
+        // An accent that is already readable as text stays as it is.
+        if t.id != "ferro" { assert rgb_eq(t.accent_text, t.accent) }
+        i = i + 1u64
+    }
+}
+
+test "a new accent never keeps the accent text of the old one" {
+    let white: Rgb = Rgb.new(255u8, 255u8, 255u8)
+    let blue: Rgb = Rgb.new(29u8, 78u8, 216u8)
+    match apply_theme_patch(FerroTheme.new(), AccentThemePatch.new(blue, white)) {
+        .Ok(t) => {
+            assert rgb_to_hex(t.accent_text) != "#ff978b"
+            assert t.accent_text.b > t.accent_text.r
+            assert th_accent_text_readable(t, 450u64)
+        },
+        .Err(_rep) => { assert false },
+    }
+}
+
+test "a package that only sets an accent gets readable accent text" {
+    match validate_theme_package_json(th_accent_text_pack("\"accent\":\"#1d4ed8\",\"accent_fg\":\"#ffffff\"")) {
+        .Ok(p) => {
+            let t: ThemeTokens = p.variants[0u64].tokens
+            assert t.accent_text.b > t.accent_text.r
+            assert th_accent_text_readable(t, 450u64)
+        },
+        .Err(_reason) => { assert false },
+    }
+}
+
+test "a package that lightens its panels still gets readable accent text" {
+    let values: str = "\"bg_elevated\":\"#4a4f5a\",\"text_muted\":\"#ffffff\",\"accent_text\":\"{text_muted}\""
+    match validate_theme_package_json(th_accent_text_pack(values)) {
+        .Ok(p) => { assert rgb_to_hex(p.variants[0u64].tokens.accent_text) == "#ffffff" },
+        .Err(_reason) => { assert false },
+    }
+    match validate_theme_package_json(th_accent_text_pack("\"bg_elevated\":\"#4a4f5a\",\"text_muted\":\"#ffffff\"")) {
+        .Ok(p) => { assert th_accent_text_readable(p.variants[0u64].tokens, 450u64) },
+        .Err(_reason) => { assert false },
+    }
+}
+
+test "a package cannot choose unreadable accent text" {
+    match validate_theme_package_json(th_accent_text_pack("\"accent_text\":\"#dc2626\"")) {
+        .Ok(_p) => { assert false },
+        .Err(reason) => { assert reason.contains("accent_text_on_bg_canvas") },
+    }
+}
+
+test "css, design token and snapshot exports carry accent text" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    assert emit_theme_css_vars(t).contains("--ui-accent-text: #ff978b;")
+    assert export_theme_dtcg_json(t).contains("\"accent.text\"")
+    let s: ThemeSnapshot = resolve_theme_snapshot(ThemePreferences.default(), ThemeEnvironment.default())
+    assert emit_theme_snapshot_json(s).contains("\"accent_text\":")
+    assert rgb_eq(semantic_colors_from_tokens(t).accent_text, t.accent_text)
+}

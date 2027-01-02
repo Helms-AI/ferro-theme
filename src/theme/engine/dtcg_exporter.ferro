@@ -164,6 +164,7 @@ pub fn export_theme_dtcg_json(t: ThemeTokens) -> str {
     th_dtcg_push_color_tok(mut out, true, "text.muted", t.text_muted)
     th_dtcg_push_color_tok(mut out, true, "accent", t.accent)
     th_dtcg_push_color_tok(mut out, true, "accent.fg", t.accent_fg)
+    th_dtcg_push_color_tok(mut out, true, "accent.text", t.accent_text)
     th_dtcg_push_color_tok(mut out, true, "accent.soft", t.accent_soft)
     th_dtcg_push_color_tok(mut out, true, "success", t.success)
     th_dtcg_push_color_tok(mut out, true, "success.soft", t.success_soft)
