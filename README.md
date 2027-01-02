@@ -67,14 +67,12 @@ the theme file.
    empty result or a trapped invocation.
 
 To build that validation entry point for an external host, use Ferro 0.5.2
-and a WebAssembly linker. Give each call a fresh instance, bound inputs before
+and Zig. Give each call a fresh instance, bound inputs before
 copying them to memory and check `ferro_wasm_is_trapped` before reading output.
 
 ```sh
 mkdir -p target
-ferro build src/theme --target wasm32 --emit obj -o target/theme.o
-wasm-ld --no-entry --export-memory --strip-all --export=validated_theme_preview_json \
-  --export=resolve_theme_snapshot_json --export=resolve_theme_style_json --export=ferro_wasm_is_trapped target/theme.o -o target/theme.wasm
+sh ci/theme-wasm.sh target/theme.wasm
 ```
 
 ## Optional style file
@@ -180,7 +178,7 @@ effective mode so qualified high-contrast themes keep the AAA threshold.
 ## Verification
 
 ```sh
-ferro-architect audit-atomic --json .
+ferro-ctl architecture check
 ferro check --json .
 CI=true ferro test .
 node .rules/sync.mjs --check
