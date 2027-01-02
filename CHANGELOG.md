@@ -3,6 +3,10 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [Unreleased]
+
+- This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
+
 ## [0.5.0] — 2027-01-01
 
 ### Added
