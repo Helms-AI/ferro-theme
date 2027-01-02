@@ -3,15 +3,16 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
-## [Unreleased]
+## [0.7.1] — 2027-01-02
 
 ### Fixed
 - Style files work in native programs that depend on another package with its own `Result<Vec<...>, str>`, such as `ferro-ui`. In 0.7.0, such a program stopped or refused a valid style. The WebAssembly module was not affected.
 - `ci/dependent.sh` now applies a style in such a program.
 
-## [0.7.0] — 2027-01-02
-
+### Changed
 - This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
+
+## [0.7.0] — 2027-01-02
 
 ### Added
 - An optional style file, `{author}.{slug}.ferro-style.json` (`@ferro/theme-style@1`), next to a theme package. Its 62 tokens set shadows, overlays, corners, borders, focus, type, motion, icons, interaction states, data ranges, code colors and the full terminal palette. A theme without the file looks the same as before.

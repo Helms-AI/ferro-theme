@@ -3,7 +3,7 @@
 /// while dependency loading (`include_tests: false`) loads only `src/theme/**/*.ferro`.
 Package {
     name: "theme"
-    version: "0.7.0"
+    version: "0.7.1"
     caps: []
     deps: []
 }
