@@ -53,6 +53,7 @@ pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
     out.push("  --ui-text-muted: "); th_css_push_rgb(mut out, t.text_muted)
     out.push("  --ui-accent: "); th_css_push_rgb(mut out, t.accent)
     out.push("  --ui-accent-fg: "); th_css_push_rgb(mut out, t.accent_fg)
+    out.push("  --ui-accent-text: "); th_css_push_rgb(mut out, t.accent_text)
     out.push("  --ui-success: "); th_css_push_rgb(mut out, t.success)
     out.push("  --ui-warning: "); th_css_push_rgb(mut out, t.warning)
     out.push("  --ui-danger: "); th_css_push_rgb(mut out, t.danger)
