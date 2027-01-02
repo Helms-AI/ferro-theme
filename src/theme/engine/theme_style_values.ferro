@@ -1,0 +1,424 @@
+// Derive, describe and apply the optional style on top of a resolved theme.
+namespace theme;
+
+priv fn th_style_sets(values: Vec<ThemeValue>, key: str) -> bool {
+    let i: u64 = 0u64
+    while i < values.len() {
+        if values[i].key == key { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+// Text kinds: read a value that passes its own strict check, and store only that.
+priv fn th_style_curve_field(mut b: ThemeBindings, key: str, current: str) -> str {
+    if b.mode == ThemeBindingMode.Emit {
+        th_snapshot_key(mut b.json, key)
+        th_pack_quote(mut b.json, current)
+        return current
+    }
+    let raw: str = th_field_value(mut b, key, "curve", 0u32, 0u32)
+    if raw.len() == 0u64 { return current }
+    match parse_theme_curve(raw) {
+        .Some(c) => theme_curve_css(c),
+        .None => {
+            b.error = "expected a cubic-bezier curve for "
+            b.error.push(key)
+            current
+        },
+    }
+}
+
+// The options are words with one space between them.
+priv fn th_style_words(text: str) -> Vec<str> {
+    let words: Vec<str> = Vec.new()
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i <= text.len() {
+        if i == text.len() || text.byte(i) == 32u8 {
+            if i > start { words.push(text[start..i]) }
+            start = i + 1u64
+        }
+        i = i + 1u64
+    }
+    words
+}
+
+priv fn th_style_choice_field(mut b: ThemeBindings, key: str, options: str, current: str) -> str {
+    if b.mode == ThemeBindingMode.Emit {
+        th_snapshot_key(mut b.json, key)
+        th_pack_quote(mut b.json, current)
+        return current
+    }
+    if b.mode == ThemeBindingMode.Lookup && key == b.lookup { b.choices = options }
+    let raw: str = th_field_value(mut b, key, "choice", 0u32, 0u32)
+    if raw.len() == 0u64 { return current }
+    let words: Vec<str> = th_style_words(options)
+    let i: u64 = 0u64
+    while i < words.len() {
+        if words[i] == raw { return raw }
+        i = i + 1u64
+    }
+    b.error = "expected a listed choice for "
+    b.error.push(key)
+    current
+}
+
+// Like the package fields, each binding declares its key, type, bounds and target once.
+@noinline
+priv fn th_style_fields(mut b: ThemeBindings, mut s: ThemeStyleTokens) {
+    s.shadow_color = th_color_field(mut b, "shadow_color", s.shadow_color)
+    s.shadow_strength = th_number_field(mut b, "shadow_strength", "integer", s.shadow_strength, 0u32, 100u32)
+    s.overlay_bg = th_color_field(mut b, "overlay_bg", s.overlay_bg)
+    s.overlay_border = th_color_field(mut b, "overlay_border", s.overlay_border)
+    s.scrim_color = th_color_field(mut b, "scrim_color", s.scrim_color)
+    s.scrim_opacity_percent = th_number_field(mut b, "scrim_opacity_percent", "integer", s.scrim_opacity_percent, 20u32, 80u32)
+    s.radius_md = th_number_field(mut b, "radius_md", "integer", s.radius_md, 0u32, 48u32)
+    s.radius_lg = th_number_field(mut b, "radius_lg", "integer", s.radius_lg, 0u32, 48u32)
+    s.radius_xl = th_number_field(mut b, "radius_xl", "integer", s.radius_xl, 0u32, 48u32)
+    s.border_width_px = th_number_field(mut b, "border_width_px", "integer", s.border_width_px, 0u32, 4u32)
+    s.focus_ring_width_px = th_number_field(mut b, "focus_ring_width_px", "integer", s.focus_ring_width_px, 2u32, 4u32)
+    s.focus_ring_offset_px = th_number_field(mut b, "focus_ring_offset_px", "integer", s.focus_ring_offset_px, 0u32, 4u32)
+    s.body_size_px = th_number_field(mut b, "body_size_px", "integer", s.body_size_px, 12u32, 18u32)
+    s.caption_size_px = th_number_field(mut b, "caption_size_px", "integer", s.caption_size_px, 11u32, 15u32)
+    s.code_size_px = th_number_field(mut b, "code_size_px", "integer", s.code_size_px, 11u32, 18u32)
+    s.heading_weight = th_number_field(mut b, "heading_weight", "weight", s.heading_weight, 400u32, 800u32)
+    s.label_weight = th_number_field(mut b, "label_weight", "weight", s.label_weight, 400u32, 800u32)
+    s.heading_size_px = th_number_field(mut b, "heading_size_px", "integer", s.heading_size_px, 16u32, 32u32)
+    s.body_line_height_percent = th_number_field(mut b, "body_line_height_percent", "integer", s.body_line_height_percent, 130u32, 180u32)
+    s.heading_line_height_percent = th_number_field(mut b, "heading_line_height_percent", "integer", s.heading_line_height_percent, 100u32, 150u32)
+    s.heading_tracking = th_style_tracking(th_style_choice_field(mut b, "heading_tracking", "tight normal wide", heading_tracking_name(s.heading_tracking)))
+    s.icon_stroke_percent = th_number_field(mut b, "icon_stroke_percent", "integer", s.icon_stroke_percent, 100u32, 250u32)
+    let caps: str = th_style_choice_field(mut b, "icon_caps", "round square", icon_caps_name(s.icon_caps))
+    s.icon_caps = if caps == "square" { IconCaps.Square } else { IconCaps.Round }
+    s.disabled_opacity_percent = th_number_field(mut b, "disabled_opacity_percent", "integer", s.disabled_opacity_percent, 40u32, 80u32)
+    s.press_scale_percent = th_number_field(mut b, "press_scale_percent", "integer", s.press_scale_percent, 95u32, 100u32)
+    s.motion_easing = th_style_curve_field(mut b, "motion_easing", s.motion_easing)
+    s.hover_bg = th_color_field(mut b, "hover_bg", s.hover_bg)
+    s.pressed_bg = th_color_field(mut b, "pressed_bg", s.pressed_bg)
+    s.selected_bg = th_color_field(mut b, "selected_bg", s.selected_bg)
+    s.selected_fg = th_color_field(mut b, "selected_fg", s.selected_fg)
+    s.link = th_color_field(mut b, "link", s.link)
+    s.link_visited = th_color_field(mut b, "link_visited", s.link_visited)
+    s.code_keyword = th_color_field(mut b, "code_keyword", s.code_keyword)
+    s.code_string = th_color_field(mut b, "code_string", s.code_string)
+    s.code_comment = th_color_field(mut b, "code_comment", s.code_comment)
+    s.code_type = th_color_field(mut b, "code_type", s.code_type)
+    s.code_function = th_color_field(mut b, "code_function", s.code_function)
+    s.code_number = th_color_field(mut b, "code_number", s.code_number)
+    s.diff_added = th_color_field(mut b, "diff_added", s.diff_added)
+    s.diff_added_bg = th_color_field(mut b, "diff_added_bg", s.diff_added_bg)
+    s.diff_removed = th_color_field(mut b, "diff_removed", s.diff_removed)
+    s.diff_removed_bg = th_color_field(mut b, "diff_removed_bg", s.diff_removed_bg)
+    s.sequential_1 = th_color_field(mut b, "chart_sequential_1", s.sequential_1)
+    s.sequential_2 = th_color_field(mut b, "chart_sequential_2", s.sequential_2)
+    s.sequential_3 = th_color_field(mut b, "chart_sequential_3", s.sequential_3)
+    s.sequential_4 = th_color_field(mut b, "chart_sequential_4", s.sequential_4)
+    s.sequential_5 = th_color_field(mut b, "chart_sequential_5", s.sequential_5)
+    s.diverging_1 = th_color_field(mut b, "chart_diverging_1", s.diverging_1)
+    s.diverging_2 = th_color_field(mut b, "chart_diverging_2", s.diverging_2)
+    s.diverging_3 = th_color_field(mut b, "chart_diverging_3", s.diverging_3)
+    s.diverging_4 = th_color_field(mut b, "chart_diverging_4", s.diverging_4)
+    s.diverging_5 = th_color_field(mut b, "chart_diverging_5", s.diverging_5)
+    s.ansi_black = th_color_field(mut b, "terminal_ansi_black", s.ansi_black)
+    s.ansi_white = th_color_field(mut b, "terminal_ansi_white", s.ansi_white)
+    s.ansi_bright_black = th_color_field(mut b, "terminal_ansi_bright_black", s.ansi_bright_black)
+    s.ansi_bright_red = th_color_field(mut b, "terminal_ansi_bright_red", s.ansi_bright_red)
+    s.ansi_bright_green = th_color_field(mut b, "terminal_ansi_bright_green", s.ansi_bright_green)
+    s.ansi_bright_yellow = th_color_field(mut b, "terminal_ansi_bright_yellow", s.ansi_bright_yellow)
+    s.ansi_bright_blue = th_color_field(mut b, "terminal_ansi_bright_blue", s.ansi_bright_blue)
+    s.ansi_bright_magenta = th_color_field(mut b, "terminal_ansi_bright_magenta", s.ansi_bright_magenta)
+    s.ansi_bright_cyan = th_color_field(mut b, "terminal_ansi_bright_cyan", s.ansi_bright_cyan)
+    s.ansi_bright_white = th_color_field(mut b, "terminal_ansi_bright_white", s.ansi_bright_white)
+}
+
+/// The kind is "color", "integer", "weight", "curve" or "choice". A weight is a
+/// whole hundred. Curves and choices have no bounds.
+pub fn theme_style_fields() -> Vec<ThemeField> {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Describe)
+    let s: ThemeStyleTokens = th_style_blank()
+    th_style_fields(mut b, mut s)
+    b.fields
+}
+
+pub fn theme_style_field_type(key: str) -> str {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Lookup)
+    b.lookup = key
+    let s: ThemeStyleTokens = th_style_blank()
+    th_style_fields(mut b, mut s)
+    b.kind
+}
+
+/// The options of a choice token, in the order an editor should show them. Other
+/// tokens have none.
+pub fn theme_style_choices(key: str) -> Vec<str> {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Lookup)
+    b.lookup = key
+    let s: ThemeStyleTokens = th_style_blank()
+    th_style_fields(mut b, mut s)
+    th_style_words(b.choices)
+}
+
+// An empty answer means that every value has its field, type and range.
+priv fn th_style_assign(mut s: ThemeStyleTokens, values: Vec<ThemeValue>) -> str {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Apply)
+    b.values = values
+    th_style_fields(mut b, mut s)
+    if b.error.len() > 0u64 { return b.error }
+    if b.matched != values.len() { return "unknown style field" }
+    ""
+}
+
+priv fn th_style_only(c: Rgb) -> Vec<Rgb> {
+    let list: Vec<Rgb> = Vec.new()
+    list.push(c)
+    list
+}
+
+priv fn th_style_colors(a: Rgb, b: Rgb) -> Vec<Rgb> {
+    let list: Vec<Rgb> = th_style_only(a)
+    list.push(b)
+    list
+}
+
+// Move a color toward another in small steps. Stop as soon as it stands out from all others.
+@noinline
+priv fn th_style_reach(c: Rgb, toward: Rgb, others: Vec<Rgb>, required: u64) -> Option<Rgb> {
+    let pct: u32 = 0u32
+    while pct <= 100u32 {
+        let next: Rgb = rgb_mix(c, toward, pct)
+        let i: u64 = 0u64
+        while i < others.len() && wcag_contrast_x100(next, others[i]) >= required { i = i + 1u64 }
+        if i == others.len() { return Option<Rgb>.Some(next) }
+        pct = pct + 5u32
+    }
+    Option<Rgb>.None
+}
+
+// Prefer the theme's own text color. Black and white are the last resort. Some
+// backgrounds leave no answer, such as a dark terminal in a light theme. Keep the
+// color as it is then, because a derived color never refuses a theme.
+@noinline
+priv fn th_style_readable(c: Rgb, text: Rgb, backgrounds: Vec<Rgb>, required: u64) -> Rgb {
+    let targets: Vec<Rgb> = th_style_colors(text, Rgb.new(255u8, 255u8, 255u8))
+    targets.push(Rgb.new(0u8, 0u8, 0u8))
+    let i: u64 = 0u64
+    while i < targets.len() {
+        match th_style_reach(c, targets[i], backgrounds, required) {
+            .Some(found) => { return found },
+            .None => (),
+        }
+        i = i + 1u64
+    }
+    c
+}
+
+// Pull a background back to the panel color until the texts on it can be read.
+priv fn th_style_backdrop(bg: Rgb, panel: Rgb, texts: Vec<Rgb>, required: u64) -> Rgb {
+    match th_style_reach(bg, panel, texts, required) {
+        .Some(found) => found,
+        .None => bg,
+    }
+}
+
+priv fn th_style_dark_terminal(t: TerminalThemeTokens) -> bool {
+    wcag_luminance(t.bg) < wcag_luminance(t.fg)
+}
+
+@noinline
+priv fn th_style_derive_terminal(mut s: ThemeStyleTokens, t: TerminalThemeTokens, required: u64) {
+    let white: Rgb = Rgb.new(255u8, 255u8, 255u8)
+    let bg: Rgb = t.bg
+    let on: Vec<Rgb> = th_style_only(bg)
+    // One of each pair matches the background by nature, so only the other is adjusted.
+    if th_style_dark_terminal(t) {
+        s.ansi_black = rgb_shade(bg, 40u32)
+        s.ansi_white = th_style_readable(rgb_mix(t.fg, t.ansi_muted, 25u32), t.fg, on, required)
+        s.ansi_bright_white = th_style_readable(rgb_mix(t.fg, white, 50u32), white, on, required)
+    } else {
+        s.ansi_black = th_style_readable(t.fg, t.fg, on, required)
+        s.ansi_white = rgb_mix(bg, t.ansi_muted, 15u32)
+        s.ansi_bright_white = rgb_mix(bg, white, 50u32)
+    }
+    s.ansi_bright_black = th_style_readable(t.ansi_muted, t.fg, on, 300u64)
+    s.ansi_bright_red = th_style_readable(rgb_mix(t.ansi_red, t.fg, 20u32), t.fg, on, required)
+    s.ansi_bright_green = th_style_readable(rgb_mix(t.ansi_green, t.fg, 20u32), t.fg, on, required)
+    s.ansi_bright_yellow = th_style_readable(rgb_mix(t.ansi_yellow, t.fg, 20u32), t.fg, on, required)
+    s.ansi_bright_blue = th_style_readable(rgb_mix(t.ansi_blue, t.fg, 20u32), t.fg, on, required)
+    s.ansi_bright_magenta = th_style_readable(rgb_mix(t.ansi_magenta, t.fg, 20u32), t.fg, on, required)
+    s.ansi_bright_cyan = th_style_readable(rgb_mix(t.ansi_cyan, t.fg, 20u32), t.fg, on, required)
+}
+
+// A range starts at 3:1 on the panel and runs through the accent toward the text.
+// Each arm of the diverging range leaves a quiet middle that sits near the panel.
+@noinline
+priv fn th_style_derive_ranges(mut s: ThemeStyleTokens, t: ThemeTokens) {
+    let text: Rgb = t.text_primary
+    let panel: Vec<Rgb> = th_style_only(t.bg_surface)
+    let first: Rgb = match th_style_reach(t.bg_surface, t.accent_text, panel, 300u64) {
+        .Some(c) => c,
+        .None => t.accent_text,
+    }
+    let last: Rgb = rgb_mix(t.accent_text, text, 50u32)
+    s.sequential_1 = first
+    s.sequential_2 = rgb_mix(first, last, 25u32)
+    s.sequential_3 = rgb_mix(first, last, 50u32)
+    s.sequential_4 = rgb_mix(first, last, 75u32)
+    s.sequential_5 = last
+
+    let middle: Rgb = match th_style_reach(t.bg_surface, text, panel, 200u64) {
+        .Some(c) => c,
+        .None => text,
+    }
+    // At 3.3:1 on the panel, an arm is also at least 1.5:1 from a middle near 2:1.
+    let cold: Rgb = th_style_readable(t.info, text, panel, 330u64)
+    let warm: Rgb = th_style_readable(t.signal, text, panel, 330u64)
+    let quiet: Vec<Rgb> = th_style_only(middle)
+    s.diverging_1 = th_style_readable(cold, text, quiet, 150u64)
+    s.diverging_5 = th_style_readable(warm, text, quiet, 150u64)
+    s.diverging_3 = middle
+    s.diverging_2 = rgb_mix(s.diverging_1, middle, 50u32)
+    s.diverging_4 = rgb_mix(s.diverging_5, middle, 50u32)
+}
+
+/// The style of a theme that has no style file. Sizes, corners, borders and
+/// shadows are the theme's own. New colors come from the theme's colors and move
+/// toward its text color until they can be read.
+@noinline
+pub fn derive_theme_style_tokens(t: ThemeTokens, mode: ThemeMode) -> ThemeStyleTokens {
+    let required: u64 = th_tck_required(mode, t.id)
+    let text: Rgb = t.text_primary
+    let panel: Rgb = t.bg_surface
+    let term: TerminalThemeTokens = t.terminal
+    let s: ThemeStyleTokens = th_style_blank()
+    s.is_dark = t.is_dark
+    s.shadow_color = if t.is_dark { Rgb.new(0u8, 0u8, 0u8) } else { Rgb.new(15u8, 23u8, 42u8) }
+    s.shadow_strength = if t.is_dark { 52u32 } else { 12u32 }
+    s.radius_md = t.radius_md
+    s.radius_lg = t.radius_lg
+    s.radius_xl = t.radius_xl
+    s.border_width_px = t.border_w_px
+    s.focus_ring_width_px = t.focus_ring_w_px
+    s.body_size_px = t.atoms.typography.body_size_px
+    s.caption_size_px = t.atoms.typography.caption_size_px
+    s.code_size_px = t.atoms.typography.code_size_px
+    s.heading_weight = t.atoms.typography.heading_weight
+    s.label_weight = t.atoms.typography.label_weight
+    s.disabled_opacity_percent = t.opacity_disabled_x100
+
+    s.scrim_color = Rgb.new(0u8, 0u8, 0u8)
+    s.scrim_opacity_percent = OpacityScale.standard().backdrop_x100
+    s.focus_ring_offset_px = t.atoms.focus.ring_offset_px
+    s.press_scale_percent = 100u32
+    s.motion_easing = if t.ease_curve.len() > 0u64 { t.ease_curve } else { MotionScale.standard().ease_curve }
+    s.heading_size_px = TypeScale.standard().xl
+    s.body_line_height_percent = ComfortableDensity.new().density_tokens().line_height_x100
+    s.heading_line_height_percent = 120u32
+    s.icon_stroke_percent = 150u32
+
+    let pages: Vec<Rgb> = th_style_colors(t.bg_canvas, panel)
+    pages.push(t.bg_elevated)
+    let code: Vec<Rgb> = th_style_colors(term.bg, panel)
+    let body: Vec<Rgb> = th_style_only(text)
+    s.hover_bg = th_style_backdrop(rgb_mix(panel, text, 6u32), panel, body, required)
+    s.pressed_bg = th_style_backdrop(rgb_mix(panel, text, 12u32), panel, body, required)
+    s.selected_bg = th_style_backdrop(t.accent_soft, panel, body, required)
+    s.selected_fg = text
+    s.link = th_style_readable(t.accent_text, text, pages, required)
+    s.link_visited = th_style_readable(term.ansi_magenta, text, pages, required)
+
+    let words: Vec<Rgb> = th_style_colors(text, t.text_secondary)
+    words.push(s.link)
+    s.overlay_bg = th_style_backdrop(t.bg_elevated, panel, words, required)
+    s.overlay_border = t.border_strong
+
+    s.code_keyword = th_style_readable(term.ansi_magenta, text, code, required)
+    s.code_string = th_style_readable(term.ansi_green, text, code, required)
+    s.code_comment = th_style_readable(term.ansi_muted, text, code, required)
+    s.code_type = th_style_readable(term.ansi_cyan, text, code, required)
+    s.code_function = th_style_readable(term.ansi_blue, text, code, required)
+    s.code_number = th_style_readable(term.ansi_yellow, text, code, required)
+    s.diff_added_bg = t.success_soft
+    s.diff_added = th_style_readable(t.success, text, th_style_only(t.success_soft), required)
+    s.diff_removed_bg = t.danger_soft
+    s.diff_removed = th_style_readable(t.danger, text, th_style_only(t.danger_soft), required)
+    th_style_derive_ranges(mut s, t)
+    th_style_derive_terminal(mut s, term, required)
+    s
+}
+
+// A file may set one half of a text and background pair. Fit the other half to it.
+@noinline
+priv fn th_style_complete_pair(
+    values: Vec<ThemeValue>,
+    fg_key: str,
+    bg_key: str,
+    mut fg: Rgb,
+    mut bg: Rgb,
+    text: Rgb,
+    panel: Rgb,
+    required: u64,
+) {
+    let has_fg: bool = th_style_sets(values, fg_key)
+    let has_bg: bool = th_style_sets(values, bg_key)
+    if has_fg == has_bg { return }
+    if has_bg {
+        fg = th_style_readable(fg, text, th_style_only(bg), required)
+    } else {
+        bg = th_style_backdrop(bg, panel, th_style_only(fg), required)
+    }
+}
+
+// Values must already be resolved. The caller runs the contrast checks.
+@noinline
+priv fn th_style_apply_values(mut s: ThemeStyleTokens, t: ThemeTokens, mode: ThemeMode, values: Vec<ThemeValue>) -> str {
+    let problem: str = th_style_assign(mut s, values)
+    if problem.len() > 0u64 { return problem }
+    let required: u64 = th_tck_required(mode, t.id)
+    let text: Rgb = t.text_primary
+    let panel: Rgb = t.bg_surface
+    th_style_complete_pair(values, "selected_fg", "selected_bg", mut s.selected_fg, mut s.selected_bg, text, panel, required)
+    th_style_complete_pair(values, "diff_added", "diff_added_bg", mut s.diff_added, mut s.diff_added_bg, text, panel, required)
+    th_style_complete_pair(values, "diff_removed", "diff_removed_bg", mut s.diff_removed, mut s.diff_removed_bg, text, panel, required)
+    if th_style_sets(values, "overlay_bg") && !th_style_sets(values, "link") {
+        let pages: Vec<Rgb> = th_style_colors(t.bg_canvas, panel)
+        pages.push(t.bg_elevated)
+        pages.push(s.overlay_bg)
+        s.link = th_style_readable(s.link, text, pages, required)
+    }
+    ""
+}
+
+/// Put the corners, borders, type, easing and opacity of a style into the theme tokens
+/// that already carry them. A control follows only when it used the theme's value.
+@noinline
+pub fn apply_theme_style(t: ThemeTokens, s: ThemeStyleTokens) -> ThemeTokens {
+    let next: ThemeTokens = t
+    let width: u32 = s.border_width_px
+    let atoms: AtomThemeTokens = t.atoms
+    if atoms.surface.radius_px == t.radius_md { atoms.surface.radius_px = s.radius_md }
+    if atoms.surface.border_w_px == t.border_w_px { atoms.surface.border_w_px = width }
+    if atoms.button.border_w_px == t.border_w_px { atoms.button.border_w_px = width }
+    if atoms.input.border_w_px == t.border_w_px { atoms.input.border_w_px = width }
+    if atoms.badge.border_w_px == t.border_w_px { atoms.badge.border_w_px = width }
+    if atoms.picker.border_w_px == t.border_w_px { atoms.picker.border_w_px = width }
+    if atoms.zone_lock.border_w_px == t.border_w_px { atoms.zone_lock.border_w_px = width }
+    if atoms.focus.ring_w_px == t.focus_ring_w_px { atoms.focus.ring_w_px = s.focus_ring_width_px }
+    atoms.focus.ring_offset_px = s.focus_ring_offset_px
+    atoms.typography = TypographyTheme {
+        body_size_px: s.body_size_px,
+        caption_size_px: s.caption_size_px,
+        code_size_px: s.code_size_px,
+        heading_weight: s.heading_weight,
+        label_weight: s.label_weight,
+    }
+    next.atoms = atoms
+    next.radius_md = s.radius_md
+    next.radius_lg = s.radius_lg
+    next.radius_xl = s.radius_xl
+    next.border_w_px = width
+    next.focus_ring_w_px = s.focus_ring_width_px
+    next.ease_curve = s.motion_easing
+    next.opacity_disabled_x100 = s.disabled_opacity_percent
+    next
+}

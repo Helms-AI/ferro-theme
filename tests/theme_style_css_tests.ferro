@@ -1,0 +1,84 @@
+namespace theme.tests;
+
+priv fn th_style_css_name(line: str) -> str {
+    let i: u64 = 0u64
+    while i < line.len() && line.byte(i) != 58u8 { i = i + 1u64 }
+    line[0u64..i]
+}
+
+// Each declaration in the style block that the theme block also has must be the same line.
+priv fn th_style_css_shared(base: str, block: str) -> u64 {
+    let shared: u64 = 0u64
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < block.len() {
+        if block.byte(i) == 10u8 {
+            let line: str = block[start..i]
+            if line.contains("--ui-") {
+                let name: str = th_style_css_name(line)
+                name.push(":")
+                if base.contains(name) {
+                    let whole: str = line
+                    whole.push("\n")
+                    assert base.contains(whole)
+                    shared = shared + 1u64
+                }
+            }
+            start = i + 1u64
+        }
+        i = i + 1u64
+    }
+    shared
+}
+
+test "the block of a theme without a style repeats the theme's own values" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let mode: ThemeMode = if t.id == "high-contrast" { ThemeMode.HighContrast } else { ThemeMode.System }
+        let block: str = emit_theme_style_css_vars(t, derive_theme_style_tokens(t, mode))
+        // 4 shadows, 3 corners, 1 surface corner, 5 border widths, 1 focus ring, 1 opacity, 1 easing
+        assert th_style_css_shared(emit_theme_css_vars(t), block) == 16u64
+        i = i + 1u64
+    }
+}
+
+test "the style block overrides existing names and adds new ones" {
+    let t: ThemeTokens = PaperTheme.new().tokens()
+    let s: ThemeStyleTokens = derive_theme_style_tokens(t, ThemeMode.Light)
+    s.shadow_color = Rgb.new(59u8, 42u8, 20u8)
+    s.radius_md = 20u32
+    s.border_width_px = 2u32
+    s.disabled_opacity_percent = 40u32
+    s.body_size_px = 16u32
+    s.link = Rgb.new(1u8, 2u8, 3u8)
+    s.ansi_bright_cyan = Rgb.new(4u8, 5u8, 6u8)
+    s.scrim_color = Rgb.new(7u8, 8u8, 9u8)
+    s.scrim_opacity_percent = 35u32
+    s.press_scale_percent = 97u32
+    s.heading_tracking = HeadingTracking.Tight
+    s.icon_caps = IconCaps.Square
+    s.icon_stroke_percent = 205u32
+    let css: str = emit_theme_style_css_vars(t, s)
+    assert css.contains("  --ui-scrim: rgba(7,8,9,0.35);\n") && css.contains("  --ui-press-scale: 0.97;\n")
+    assert css.contains("  --ui-heading-tracking: -0.02em;\n") && css.contains("  --ui-icon-caps: square;\n")
+    assert css.contains("  --ui-icon-stroke: 2.05px;\n") && css.contains("  --ui-body-line-height: 1.50;\n")
+    assert css.contains("  --ui-heading-line-height: 1.20;\n") && css.contains("  --ui-heading-size: 20px;\n")
+    assert css.contains("  --ui-chart-seq-5: #") && css.contains("  --ui-chart-div-3: #")
+    assert css.contains("  --ui-overlay-bg: #") && css.contains("  --ui-focus-ring-offset: 2px;\n")
+    assert css.contains(":root {\n")
+    assert css.contains("  --ui-shadow-md: 0 8px 24px rgba(59,42,20,0.12);\n")
+    assert css.contains("  --ui-radius-md: 20px;\n") && css.contains("  --ui-surface-radius: 20px;\n")
+    assert css.contains("  --ui-border-w: 2px;\n") && css.contains("  --ui-btn-border-w: 2px;\n")
+    assert css.contains("  --ui-opacity-disabled: 0.40;\n") && css.contains("  --ui-body-size: 16px;\n")
+    assert css.contains("  --ui-link: #010203;\n") && css.contains("  --ui-term-bright-cyan: #040506;\n")
+}
+
+test "hosts choose the selector of the style block" {
+    let t: ThemeTokens = CobaltTheme.new().tokens()
+    let css: str = ""
+    push_theme_style_css_vars(mut css, "[data-theme=\"ink\"]", t, derive_theme_style_tokens(t, ThemeMode.Dark))
+    assert css.contains("[data-theme=\"ink\"] {\n  --ui-shadow-xs: ")
+    assert css.contains("  --ui-term-bright-white: ") && css.contains(";\n}\n")
+}

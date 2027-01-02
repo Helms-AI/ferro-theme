@@ -1,0 +1,40 @@
+// Hosts cache and compare these bytes. A new feature must not move them by accident.
+namespace theme.tests;
+
+priv fn th_output_digest(text: str) -> u64 {
+    let h: u64 = 7u64
+    let i: u64 = 0u64
+    while i < text.len() {
+        h = (h * 131u64 + text.byte(i).to_u64()) % 72057594037927931u64
+        i = i + 1u64
+    }
+    h
+}
+
+priv fn th_output_package() -> str {
+    "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-schema@1\",\"id\":\"ink\",\"name\":\"Ink\",\"version\":\"1.2.0\",\"variants\":[{\"mode\":\"dark\",\"base\":\"cobalt\",\"tokens\":{\"accent\":\"#1d4ed8\",\"accent_fg\":\"#ffffff\",\"focus_ring\":\"{accent}\",\"radius_sm\":9}},{\"mode\":\"light\",\"base\":\"paper\",\"tokens\":{}}]}"
+}
+
+priv fn th_output_snapshot(id: str, source: str, dark: bool) -> str {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = id
+    resolve_theme_snapshot_json(emit_theme_preferences_json(prefs), source, dark, false, false, 3u64)
+}
+
+test "the package schema, snapshots, stylesheets and token files keep the bytes of version 0.6.0" {
+    let p: str = th_output_package()
+    assert th_output_digest(theme_schema_json()) == 23481525606220971u64
+    assert th_output_digest(emit_theme_css_vars(CobaltTheme.new().tokens())) == 43987019048155623u64
+    assert th_output_digest(emit_theme_css_vars(PaperTheme.new().tokens())) == 34074367740436221u64
+    assert th_output_digest(emit_theme_css_vars(HighContrastTheme.new().tokens())) == 37790397247627510u64
+    assert th_output_digest(export_theme_dtcg_json(ObsidianTheme.new().tokens())) == 33961941158824382u64
+    assert th_output_digest(th_output_snapshot("cobalt", "", false)) == 69963165006434448u64
+    assert th_output_digest(th_output_snapshot("artist.ink", p, true)) == 7459030215202136u64
+    assert th_output_digest(th_output_snapshot("artist.ink", p, false)) == 60584464326871874u64
+    assert th_output_digest(validated_theme_preview_json(p)) == 54338849892068141u64
+}
+
+test "the published style schema matches the generator" {
+    // After a deliberate change, write theme_style_schema_json() to schema/theme-style-v1.schema.json.
+    assert th_output_digest(theme_style_schema_json()) == 50131381161071661u64
+}

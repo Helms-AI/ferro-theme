@@ -1,0 +1,93 @@
+// Contrast checks for the optional style, at 4.5:1 or at 7:1 in high contrast.
+namespace theme;
+
+// A style answers only for the values that it sets. With no values given, check every pair.
+priv struct ThemeStyleAudit {
+    pub report: ThemeTckReport,
+    pub every: bool,
+    pub values: Vec<ThemeValue>,
+}
+
+priv fn th_style_pair(mut a: ThemeStyleAudit, fg_key: str, bg_key: str, fg: Rgb, bg: Rgb, required: u64) {
+    if !a.every && !th_style_sets(a.values, fg_key) && !th_style_sets(a.values, bg_key) { return }
+    th_tck_pair(mut a.report, "${fg_key}_on_${bg_key}", fg, bg, required)
+}
+
+priv fn th_style_link_pairs(mut a: ThemeStyleAudit, t: ThemeTokens, key: str, c: Rgb, required: u64) {
+    th_style_pair(mut a, key, "bg_canvas", c, t.bg_canvas, required)
+    th_style_pair(mut a, key, "bg_surface", c, t.bg_surface, required)
+    th_style_pair(mut a, key, "bg_elevated", c, t.bg_elevated, required)
+}
+
+priv fn th_style_code_pairs(mut a: ThemeStyleAudit, t: ThemeTokens, key: str, c: Rgb, required: u64) {
+    th_style_pair(mut a, key, "terminal_bg", c, t.terminal.bg, required)
+    th_style_pair(mut a, key, "bg_surface", c, t.bg_surface, required)
+}
+
+priv fn th_style_steady(s: ThemeStyleTokens) -> bool {
+    let a: f64 = wcag_luminance(s.sequential_1)
+    let b: f64 = wcag_luminance(s.sequential_2)
+    let c: f64 = wcag_luminance(s.sequential_3)
+    let d: f64 = wcag_luminance(s.sequential_4)
+    let e: f64 = wcag_luminance(s.sequential_5)
+    (a < b && b < c && c < d && d < e) || (a > b && b > c && c > d && d > e)
+}
+
+// Data colors carry no text. A reader only has to see their order and both ends.
+priv fn th_style_range_pairs(mut a: ThemeStyleAudit, s: ThemeStyleTokens) {
+    if a.every || th_style_sets(a.values, "chart_sequential_1") || th_style_sets(a.values, "chart_sequential_2")
+        || th_style_sets(a.values, "chart_sequential_3") || th_style_sets(a.values, "chart_sequential_4")
+        || th_style_sets(a.values, "chart_sequential_5") {
+        let ok: bool = th_style_steady(s)
+        th_tck_push_check(mut a.report, "chart_sequential_order", ok, if ok { 1u64 } else { 0u64 }, 1u64)
+    }
+    th_style_pair(mut a, "chart_diverging_1", "chart_diverging_3", s.diverging_1, s.diverging_3, 150u64)
+    th_style_pair(mut a, "chart_diverging_5", "chart_diverging_3", s.diverging_5, s.diverging_3, 150u64)
+}
+
+@noinline
+priv fn th_style_audit(t: ThemeTokens, s: ThemeStyleTokens, mode: ThemeMode, every: bool, values: Vec<ThemeValue>) -> ThemeTckReport {
+    let need: u64 = th_tck_required(mode, t.id)
+    let a: ThemeStyleAudit = ThemeStyleAudit { report: th_tck_report(t.id), every: every, values: values }
+    a.report.contract_id = theme_style_contract_id()
+    th_style_pair(mut a, "text_primary", "hover_bg", t.text_primary, s.hover_bg, need)
+    th_style_pair(mut a, "text_primary", "pressed_bg", t.text_primary, s.pressed_bg, need)
+    th_style_pair(mut a, "selected_fg", "selected_bg", s.selected_fg, s.selected_bg, need)
+    th_style_link_pairs(mut a, t, "link", s.link, need)
+    th_style_link_pairs(mut a, t, "link_visited", s.link_visited, need)
+    th_style_pair(mut a, "text_primary", "overlay_bg", t.text_primary, s.overlay_bg, need)
+    th_style_pair(mut a, "text_secondary", "overlay_bg", t.text_secondary, s.overlay_bg, need)
+    th_style_pair(mut a, "link", "overlay_bg", s.link, s.overlay_bg, need)
+    th_style_code_pairs(mut a, t, "code_keyword", s.code_keyword, need)
+    th_style_code_pairs(mut a, t, "code_string", s.code_string, need)
+    th_style_code_pairs(mut a, t, "code_comment", s.code_comment, need)
+    th_style_code_pairs(mut a, t, "code_type", s.code_type, need)
+    th_style_code_pairs(mut a, t, "code_function", s.code_function, need)
+    th_style_code_pairs(mut a, t, "code_number", s.code_number, need)
+    th_style_pair(mut a, "diff_added", "diff_added_bg", s.diff_added, s.diff_added_bg, need)
+    th_style_pair(mut a, "diff_removed", "diff_removed_bg", s.diff_removed, s.diff_removed_bg, need)
+    th_style_range_pairs(mut a, s)
+    let bg: Rgb = t.terminal.bg
+    // Black on a dark terminal and white on a light one match the background by nature.
+    if th_style_dark_terminal(t.terminal) {
+        th_style_pair(mut a, "terminal_ansi_white", "terminal_bg", s.ansi_white, bg, need)
+        th_style_pair(mut a, "terminal_ansi_bright_white", "terminal_bg", s.ansi_bright_white, bg, need)
+    } else {
+        th_style_pair(mut a, "terminal_ansi_black", "terminal_bg", s.ansi_black, bg, need)
+    }
+    th_style_pair(mut a, "terminal_ansi_bright_black", "terminal_bg", s.ansi_bright_black, bg, 300u64)
+    th_style_pair(mut a, "terminal_ansi_bright_red", "terminal_bg", s.ansi_bright_red, bg, need)
+    th_style_pair(mut a, "terminal_ansi_bright_green", "terminal_bg", s.ansi_bright_green, bg, need)
+    th_style_pair(mut a, "terminal_ansi_bright_yellow", "terminal_bg", s.ansi_bright_yellow, bg, need)
+    th_style_pair(mut a, "terminal_ansi_bright_blue", "terminal_bg", s.ansi_bright_blue, bg, need)
+    th_style_pair(mut a, "terminal_ansi_bright_magenta", "terminal_bg", s.ansi_bright_magenta, bg, need)
+    th_style_pair(mut a, "terminal_ansi_bright_cyan", "terminal_bg", s.ansi_bright_cyan, bg, need)
+    a.report.ok = a.report.failed == 0u64
+    a.report
+}
+
+/// Measure every pair of a resolved style, including the values that the engine derived.
+pub fn run_theme_style_tck(t: ThemeTokens, s: ThemeStyleTokens, mode: ThemeMode) -> ThemeTckReport {
+    let none: Vec<ThemeValue> = Vec.new()
+    th_style_audit(t, s, mode, true, none)
+}

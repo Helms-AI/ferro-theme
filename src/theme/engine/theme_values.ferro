@@ -32,6 +32,7 @@ priv struct ThemeBindings {
     pub matched: u64,
     pub error: str,
     pub json: str,
+    pub choices: str,
 }
 
 priv fn th_bindings(mode: ThemeBindingMode) -> ThemeBindings {
@@ -44,6 +45,7 @@ priv fn th_bindings(mode: ThemeBindingMode) -> ThemeBindings {
         matched: 0u64,
         error: "",
         json: "",
+        choices: "",
     }
 }
 
@@ -100,27 +102,32 @@ priv fn th_color_field(mut b: ThemeBindings, key: str, current: Rgb) -> Rgb {
     current
 }
 
+// Weights are whole hundreds. Every other integer may take any value in range.
 @noinline
-priv fn th_integer_field(mut b: ThemeBindings, key: str, current: u32, limit: u32) -> u32 {
+priv fn th_number_field(mut b: ThemeBindings, key: str, kind: str, current: u32, min: u32, max: u32) -> u32 {
     if b.mode == ThemeBindingMode.Emit {
         th_snapshot_key(mut b.json, key)
         b.json.push_u64(current.to_u64())
         return current
     }
-    let raw: str = th_field_value(mut b, key, "integer", 0u32, limit)
+    let raw: str = th_field_value(mut b, key, kind, min, max)
     if raw.len() == 0u64 { return current }
     let n: u32 = 0u32
     let i: u64 = 0u64
-    while i < raw.len() && n <= limit {
+    while i < raw.len() && n <= max {
         let digit: u8 = raw.byte(i)
         if digit < 48u8 || digit > 57u8 { break }
         n = n * 10u32 + (digit - 48u8).to_u32()
         i = i + 1u64
     }
-    if i == raw.len() && n <= limit { return n }
+    if i == raw.len() && n >= min && n <= max && (kind != "weight" || n % 100u32 == 0u32) { return n }
     b.error = "expected an integer in range for "
     b.error.push(key)
     current
+}
+
+priv fn th_integer_field(mut b: ThemeBindings, key: str, current: u32, limit: u32) -> u32 {
+    th_number_field(mut b, key, "integer", current, 0u32, limit)
 }
 
 priv fn th_family_name(raw: str) -> bool {
