@@ -48,7 +48,9 @@ priv fn th_style_theme_values(t: ThemeTokens) -> Vec<ThemeValue> {
     source.push("}")
     let values: Vec<ThemeValue> = Vec.new()
     match scan_theme_json(source) {
-        .Ok(tape) => {
+        .Ok(found) => {
+            // Declare the type. Ferro 0.5.2 can otherwise take the list type of another Result.
+            let tape: Vec<ThemeJsonToken> = found
             let pos: u64 = 1u64
             while pos < tape.len() {
                 values.push(ThemeValue { key: tape[pos].value, value: tape[pos + 1u64].value })

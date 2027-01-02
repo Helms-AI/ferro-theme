@@ -3,6 +3,12 @@
 All notable changes to `Helms-AI/ferro-theme` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and GitFlow (`main` releases, `develop` integration).
 
+## [Unreleased]
+
+### Fixed
+- Style files work in native programs that depend on another package with its own `Result<Vec<...>, str>`, such as `ferro-ui`. In 0.7.0, such a program stopped or refused a valid style. The WebAssembly module was not affected.
+- `ci/dependent.sh` now applies a style in such a program.
+
 ## [0.7.0] — 2027-01-02
 
 - This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
