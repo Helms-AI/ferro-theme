@@ -1,0 +1,51 @@
+// Editor schema for the optional style, from the same registry that the reader uses.
+namespace theme;
+
+/// Generate the draft 2020-12 editor schema. Validate every style with
+/// validate_theme_style_for_package before use to check references and contrast.
+pub fn theme_style_schema_json() -> str {
+    let fields: Vec<ThemeField> = theme_style_fields()
+    let modes: Vec<ThemeMode> = th_schema_modes()
+    // An alias may name a token of this variant or a field of the theme package.
+    let targets: Vec<ThemeField> = theme_style_fields()
+    let package: Vec<ThemeField> = theme_fields()
+    let i: u64 = 0u64
+    while i < package.len() {
+        targets.push(package[i])
+        i = i + 1u64
+    }
+    let out: str = "{\n"
+    out.push("  \"\$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n")
+    out.push("  \"title\": \"Ferro theme style\",\n")
+    out.push("  \"description\": \"An optional file beside a theme package with the same id and version. Run validate_theme_style_for_package to check aliases, byte limits and WCAG contrast before publishing.\",\n")
+    out.push("  \"type\": \"object\", \"additionalProperties\": false,\n")
+    out.push("  \"required\": [\"schema_version\", \"contract_id\", \"id\", \"version\", \"variants\"],\n")
+    out.push("  \"properties\": {\n")
+    out.push("    \"schema_version\": {\"type\": \"integer\", \"const\": 1},\n")
+    out.push("    \"contract_id\": {\"type\": \"string\", \"const\": ")
+    th_pack_quote(mut out, theme_style_contract_id())
+    out.push("},\n")
+    out.push("    \"id\": {\"type\": \"string\", \"maxLength\": 64, \"pattern\": \"^[a-z0-9]+(-[a-z0-9]+)*$\"},\n")
+    out.push("    \"version\": {\"type\": \"string\", \"pattern\": \"^(0|[1-9][0-9]*)([.](0|[1-9][0-9]*)){2}$\"},\n")
+    th_schema_variants(mut out, modes)
+    out.push("  },\n  \"\$defs\": {\n")
+    out.push("    \"variant\": {\n")
+    out.push("      \"type\": \"object\", \"additionalProperties\": false,\n")
+    out.push("      \"required\": [\"mode\", \"tokens\"],\n")
+    out.push("      \"properties\": {\n        \"mode\": {\"type\": \"string\", \"enum\": [")
+    i = 0u64
+    while i < modes.len() {
+        if i > 0u64 { out.push(", ") }
+        th_pack_quote(mut out, theme_mode_name(modes[i]))
+        i = i + 1u64
+    }
+    out.push("]},\n        \"tokens\": {\"\$ref\": \"#/\$defs/tokens\"}\n      }\n    },\n")
+    th_schema_aliases(mut out, targets, "color")
+    th_schema_aliases(mut out, targets, "integer")
+    th_schema_aliases(mut out, targets, "weight")
+    th_schema_aliases(mut out, targets, "curve")
+    th_schema_aliases(mut out, targets, "choice")
+    th_schema_tokens(mut out, fields, "Every token is optional and defaults to the theme. Aliases refer to tokens in this variant or to fields of the resolved theme.")
+    out.push("  }\n}\n")
+    out
+}

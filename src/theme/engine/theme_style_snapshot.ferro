@@ -1,0 +1,252 @@
+// Resolve an optional style for a theme that is already resolved. The theme never
+// depends on the result, so a bad style costs only the style.
+namespace theme;
+
+/// The resolved output. The authored file has its own contract and another shape.
+pub fn theme_style_snapshot_contract_id() -> str { "@ferro/theme-style-snapshot@1" }
+
+@derive(Copy, Eq)
+pub enum ThemeStyleStatus { None, Applied, Mismatch, Invalid, ContrastFailed }
+
+pub fn theme_style_status_name(status: ThemeStyleStatus) -> str {
+    match status {
+        .None => "none",
+        .Applied => "applied",
+        .Mismatch => "mismatch",
+        .Invalid => "invalid",
+        .ContrastFailed => "contrast-failed",
+    }
+}
+
+/// Unless the status is Applied, the tokens are the theme's own look and the
+/// reason says why. Without a style file the reason is empty too.
+pub struct ThemeStyleSnapshot {
+    pub status: ThemeStyleStatus,
+    pub reason: str,
+    pub mode: ThemeMode,
+    pub tokens: ThemeStyleTokens,
+}
+
+// Start from the theme's own look. Only a style that passes every check replaces it.
+@noinline
+priv fn th_style_plain(t: ThemeTokens, mode: ThemeMode) -> ThemeStyleSnapshot {
+    ThemeStyleSnapshot { status: ThemeStyleStatus.None, reason: "", mode: mode, tokens: derive_theme_style_tokens(t, mode) }
+}
+
+priv fn th_style_reject(mut out: ThemeStyleSnapshot, status: ThemeStyleStatus, reason: str) {
+    out.status = status
+    out.reason = reason
+}
+
+// The snapshot emitter already knows how to read every package field of a theme.
+priv fn th_style_theme_values(t: ThemeTokens) -> Vec<ThemeValue> {
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Emit)
+    let tokens: ThemeTokens = t
+    th_bind_fields(mut b, mut tokens)
+    let source: str = "{"
+    source.push(b.json)
+    source.push("}")
+    let values: Vec<ThemeValue> = Vec.new()
+    match scan_theme_json(source) {
+        .Ok(tape) => {
+            let pos: u64 = 1u64
+            while pos < tape.len() {
+                values.push(ThemeValue { key: tape[pos].value, value: tape[pos + 1u64].value })
+                pos = pos + 2u64
+            }
+        },
+        .Err(_reason) => (),
+    }
+    values
+}
+
+@noinline
+priv fn th_style_apply_variant(mut out: ThemeStyleSnapshot, t: ThemeTokens, assignments: Vec<ThemeValue>) {
+    let values: Vec<ThemeValue> = match th_style_resolve(assignments, th_style_theme_values(t)) {
+        .Ok(v) => v,
+        .Err(e) => {
+            th_style_reject(mut out, ThemeStyleStatus.Invalid, e)
+            return
+        },
+    }
+    let tokens: ThemeStyleTokens = out.tokens
+    let problem: str = th_style_apply_values(mut tokens, t, out.mode, values)
+    if problem.len() > 0u64 {
+        th_style_reject(mut out, ThemeStyleStatus.Invalid, problem)
+        return
+    }
+    let report: ThemeTckReport = th_style_audit(t, tokens, out.mode, false, values)
+    let i: u64 = 0u64
+    while i < report.checks.len() {
+        if !report.checks[i].passed {
+            let name: str = theme_mode_name(out.mode)
+            let check: str = report.checks[i].name
+            th_style_reject(mut out, ThemeStyleStatus.ContrastFailed, "${name} failed ${check}")
+            return
+        }
+        i = i + 1u64
+    }
+    out.status = ThemeStyleStatus.Applied
+    out.tokens = tokens
+}
+
+// An empty answer means that the style belongs to this package.
+priv fn th_style_package_mismatch(style: ThemeStyle, p: ThemePackage) -> str {
+    if style.id != p.id || style.version != p.version {
+        let id: str = style.id
+        let version: str = style.version
+        let theme: str = p.id
+        let current: str = p.version
+        return "The style is for ${id} ${version}, and the theme is ${theme} ${current}"
+    }
+    let i: u64 = 0u64
+    while i < style.variants.len() {
+        let found: bool = false
+        let j: u64 = 0u64
+        while j < p.variants.len() {
+            if p.variants[j].mode == style.variants[i].mode { found = true }
+            j = j + 1u64
+        }
+        if !found {
+            let mode: str = theme_mode_name(style.variants[i].mode)
+            return "The theme has no ${mode} variant"
+        }
+        i = i + 1u64
+    }
+    ""
+}
+
+/// Give editors and registries one answer for a style and its theme. This checks
+/// every variant, while a host resolves only the active one.
+@noinline
+pub fn validate_theme_style_for_package(source: str, package: ThemePackage) -> Result<ThemeStyle, str> {
+    let style: ThemeStyle = match validate_theme_style_json(source) {
+        .Ok(s) => s,
+        .Err(e) => return Result<ThemeStyle, str>.Err(e),
+    }
+    let mismatch: str = th_style_package_mismatch(style, package)
+    if mismatch.len() > 0u64 { return Result<ThemeStyle, str>.Err(mismatch) }
+    let i: u64 = 0u64
+    while i < style.variants.len() {
+        let j: u64 = 0u64
+        while j < package.variants.len() {
+            if package.variants[j].mode == style.variants[i].mode {
+                let t: ThemeTokens = package.variants[j].tokens
+                let s: ThemeStyleSnapshot = th_style_plain(t, package.variants[j].mode)
+                th_style_apply_variant(mut s, t, style.variants[i].assignments)
+                if s.status != ThemeStyleStatus.Applied { return Result<ThemeStyle, str>.Err(s.reason) }
+            }
+            j = j + 1u64
+        }
+        i = i + 1u64
+    }
+    Result<ThemeStyle, str>.Ok(style)
+}
+
+// A resolved package carries the qualified "author.slug" ID.
+priv fn th_style_same_theme(qualified: str, slug: str) -> bool {
+    let i: u64 = 0u64
+    while i < qualified.len() && qualified.byte(i) != 46u8 { i = i + 1u64 }
+    i < qualified.len() && qualified[i + 1u64..qualified.len()] == slug
+}
+
+@noinline
+priv fn th_style_apply_source(mut out: ThemeStyleSnapshot, snapshot: ThemeSnapshot, package: Option<ThemePackage>, source: str) {
+    let style: ThemeStyle = match validate_theme_style_json(source) {
+        .Ok(s) => s,
+        .Err(e) => {
+            th_style_reject(mut out, ThemeStyleStatus.Invalid, e)
+            return
+        },
+    }
+    let slug: str = ""
+    let mismatch: str = "A built-in theme takes no style"
+    match package {
+        .Some(p) => {
+            slug = p.id
+            mismatch = th_style_package_mismatch(style, p)
+        },
+        .None => (),
+    }
+    if mismatch.len() > 0u64 {
+        th_style_reject(mut out, ThemeStyleStatus.Mismatch, mismatch)
+        return
+    }
+    let i: u64 = 0u64
+    while i < style.variants.len() && style.variants[i].mode != out.mode { i = i + 1u64 }
+    if i == style.variants.len() {
+        let name: str = theme_mode_name(out.mode)
+        out.reason = "The style has no ${name} variant"
+    } else if snapshot.fallback != ThemeFallback.None || !th_style_same_theme(snapshot.tokens.id, slug) {
+        th_style_reject(mut out, ThemeStyleStatus.Mismatch, "The theme of this style is not in use")
+    } else {
+        th_style_apply_variant(mut out, snapshot.tokens, style.variants[i].assignments)
+        if snapshot.reduced_motion { out.tokens.press_scale_percent = 100u32 }
+    }
+}
+
+/// Pass the package that the snapshot came from, or None for a built-in theme, and
+/// the style file as it was read. An empty source means that there is no file.
+@noinline
+pub fn resolve_theme_style(snapshot: ThemeSnapshot, package: Option<ThemePackage>, source: str) -> ThemeStyleSnapshot {
+    let out: ThemeStyleSnapshot = th_style_plain(snapshot.tokens, snapshot.mode)
+    // The user's density sets the line height until a style does.
+    out.tokens.body_line_height_percent = snapshot.density.line_height_x100
+    if source.len() > 0u64 { th_style_apply_source(mut out, snapshot, package, source) }
+    out
+}
+
+/// The same identity and revisions as the theme snapshot, so a host can pair them.
+@noinline
+pub fn emit_theme_style_json(snapshot: ThemeSnapshot, style: ThemeStyleSnapshot) -> str {
+    let out: str = "{\"schema_version\":1,\"contract_id\":"
+    th_pack_quote(mut out, theme_style_snapshot_contract_id())
+    out.push(",\"id\":")
+    th_pack_quote(mut out, snapshot.tokens.id)
+    out.push(",\"mode\":")
+    th_pack_quote(mut out, theme_mode_name(style.mode))
+    out.push(",\"revision\":")
+    out.push_u64(snapshot.preferences.revision)
+    out.push(",\"content_revision\":")
+    out.push_u64(snapshot.content_revision)
+    out.push(",\"status\":")
+    th_pack_quote(mut out, theme_style_status_name(style.status))
+    out.push(",\"reason\":")
+    th_pack_quote(mut out, style.reason)
+    out.push(",\"tokens\":{")
+    let b: ThemeBindings = th_bindings(ThemeBindingMode.Emit)
+    let tokens: ThemeStyleTokens = style.tokens
+    th_style_fields(mut b, mut tokens)
+    out.push(b.json)
+    let shadow: ElevationScale = theme_style_elevation(style.tokens)
+    out.push("},\"shadows\":{\"shadow_xs\":")
+    th_pack_quote(mut out, shadow.xs)
+    out.push(",\"shadow_sm\":")
+    th_pack_quote(mut out, shadow.sm)
+    out.push(",\"shadow_md\":")
+    th_pack_quote(mut out, shadow.md)
+    out.push(",\"shadow_lg\":")
+    th_pack_quote(mut out, shadow.lg)
+    out.push("}}")
+    out
+}
+
+priv fn th_style_host_json(snapshot: ThemeSnapshot, package: Option<ThemePackage>, source: str) -> str {
+    emit_theme_style_json(snapshot, resolve_theme_style(snapshot, package, source))
+}
+
+/// Single-call bridge for bounded WebAssembly hosts. The result is empty only when
+/// `resolve_theme_snapshot_json` is empty for the same theme inputs. A style that
+/// cannot be used still returns the theme's own look, with a status and a reason.
+@noinline
+pub fn resolve_theme_style_json(
+    preferences: str,
+    source: str,
+    style: str,
+    is_dark: bool,
+    high_contrast: bool,
+    reduced_motion: bool,
+    content_revision: u64,
+) -> str {
+    th_host_json(preferences, source, style, true, is_dark, high_contrast, reduced_motion, content_revision)
+}

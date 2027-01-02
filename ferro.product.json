@@ -4,7 +4,7 @@
   "name": "Ferro Theme",
   "slug": "ferro-theme",
   "version_files": ["package.ferro", "src/theme/core/version.ferro", "tests/version_tests.ferro"],
-  "release_files": ["schema/theme-v1.schema.json", "examples/midnight.ferro-theme.json"],
+  "release_files": ["schema/theme-v1.schema.json", "schema/theme-style-v1.schema.json", "examples/midnight.ferro-theme.json", "examples/midnight.ferro-style.json"],
   "built_files": [{ "file": "theme.wasm", "build": ["sh", "ci/theme-wasm.sh", "{out}"] }],
   "pure_ferro": ["src", "tests"],
   "tests": [

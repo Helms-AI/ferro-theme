@@ -1,0 +1,212 @@
+// Ferro Theme — Optional depth that sits on top of a resolved theme.
+namespace theme;
+
+@derive(Copy, Eq)
+pub enum HeadingTracking { Tight, Normal, Wide }
+
+@derive(Copy, Eq)
+pub enum IconCaps { Round, Square }
+
+pub fn heading_tracking_name(tracking: HeadingTracking) -> str {
+    match tracking {
+        .Tight => "tight",
+        .Normal => "normal",
+        .Wide => "wide",
+    }
+}
+
+priv fn th_style_tracking(name: str) -> HeadingTracking {
+    if name == "tight" { return HeadingTracking.Tight }
+    if name == "wide" { return HeadingTracking.Wide }
+    HeadingTracking.Normal
+}
+
+pub fn icon_caps_name(caps: IconCaps) -> str {
+    match caps {
+        .Round => "round",
+        .Square => "square",
+    }
+}
+
+/// Every value of `@ferro/theme-style@1`, resolved for one theme variant.
+pub struct ThemeStyleTokens {
+    pub is_dark: bool,
+    pub shadow_color: Rgb,
+    pub shadow_strength: u32,
+    pub overlay_bg: Rgb,
+    pub overlay_border: Rgb,
+    pub scrim_color: Rgb,
+    pub scrim_opacity_percent: u32,
+    pub radius_md: u32,
+    pub radius_lg: u32,
+    pub radius_xl: u32,
+    pub border_width_px: u32,
+    pub focus_ring_width_px: u32,
+    pub focus_ring_offset_px: u32,
+    pub body_size_px: u32,
+    pub caption_size_px: u32,
+    pub code_size_px: u32,
+    pub heading_weight: u32,
+    pub label_weight: u32,
+    pub heading_size_px: u32,
+    pub body_line_height_percent: u32,
+    pub heading_line_height_percent: u32,
+    pub heading_tracking: HeadingTracking,
+    pub icon_stroke_percent: u32,
+    pub icon_caps: IconCaps,
+    pub disabled_opacity_percent: u32,
+    pub press_scale_percent: u32,
+    pub motion_easing: str,
+    pub hover_bg: Rgb,
+    pub pressed_bg: Rgb,
+    pub selected_bg: Rgb,
+    pub selected_fg: Rgb,
+    pub link: Rgb,
+    pub link_visited: Rgb,
+    pub code_keyword: Rgb,
+    pub code_string: Rgb,
+    pub code_comment: Rgb,
+    pub code_type: Rgb,
+    pub code_function: Rgb,
+    pub code_number: Rgb,
+    pub diff_added: Rgb,
+    pub diff_added_bg: Rgb,
+    pub diff_removed: Rgb,
+    pub diff_removed_bg: Rgb,
+    pub sequential_1: Rgb,
+    pub sequential_2: Rgb,
+    pub sequential_3: Rgb,
+    pub sequential_4: Rgb,
+    pub sequential_5: Rgb,
+    pub diverging_1: Rgb,
+    pub diverging_2: Rgb,
+    pub diverging_3: Rgb,
+    pub diverging_4: Rgb,
+    pub diverging_5: Rgb,
+    pub ansi_black: Rgb,
+    pub ansi_white: Rgb,
+    pub ansi_bright_black: Rgb,
+    pub ansi_bright_red: Rgb,
+    pub ansi_bright_green: Rgb,
+    pub ansi_bright_yellow: Rgb,
+    pub ansi_bright_blue: Rgb,
+    pub ansi_bright_magenta: Rgb,
+    pub ansi_bright_cyan: Rgb,
+    pub ansi_bright_white: Rgb,
+}
+
+// Only a shape for the field registry and a start for derivation. No host sees it.
+priv fn th_style_blank() -> ThemeStyleTokens {
+    let z: Rgb = Rgb.new(0u8, 0u8, 0u8)
+    ThemeStyleTokens {
+        is_dark: false,
+        shadow_color: z,
+        shadow_strength: 0u32,
+        overlay_bg: z,
+        overlay_border: z,
+        scrim_color: z,
+        scrim_opacity_percent: 0u32,
+        radius_md: 0u32,
+        radius_lg: 0u32,
+        radius_xl: 0u32,
+        border_width_px: 0u32,
+        focus_ring_width_px: 0u32,
+        focus_ring_offset_px: 0u32,
+        body_size_px: 0u32,
+        caption_size_px: 0u32,
+        code_size_px: 0u32,
+        heading_weight: 0u32,
+        label_weight: 0u32,
+        heading_size_px: 0u32,
+        body_line_height_percent: 0u32,
+        heading_line_height_percent: 0u32,
+        heading_tracking: HeadingTracking.Normal,
+        icon_stroke_percent: 0u32,
+        icon_caps: IconCaps.Round,
+        disabled_opacity_percent: 0u32,
+        press_scale_percent: 0u32,
+        motion_easing: "",
+        hover_bg: z,
+        pressed_bg: z,
+        selected_bg: z,
+        selected_fg: z,
+        link: z,
+        link_visited: z,
+        code_keyword: z,
+        code_string: z,
+        code_comment: z,
+        code_type: z,
+        code_function: z,
+        code_number: z,
+        diff_added: z,
+        diff_added_bg: z,
+        diff_removed: z,
+        diff_removed_bg: z,
+        sequential_1: z,
+        sequential_2: z,
+        sequential_3: z,
+        sequential_4: z,
+        sequential_5: z,
+        diverging_1: z,
+        diverging_2: z,
+        diverging_3: z,
+        diverging_4: z,
+        diverging_5: z,
+        ansi_black: z,
+        ansi_white: z,
+        ansi_bright_black: z,
+        ansi_bright_red: z,
+        ansi_bright_green: z,
+        ansi_bright_yellow: z,
+        ansi_bright_blue: z,
+        ansi_bright_magenta: z,
+        ansi_bright_cyan: z,
+        ansi_bright_white: z,
+    }
+}
+
+// The same compact form that the built-in shadows use.
+@noinline
+priv fn th_style_push_rgba(mut out: str, c: Rgb, percent: u32) {
+    out.push("rgba(")
+    out.push_u64(c.r.to_u64())
+    out.push(",")
+    out.push_u64(c.g.to_u64())
+    out.push(",")
+    out.push_u64(c.b.to_u64())
+    out.push(",")
+    if percent == 0u32 {
+        out.push("0")
+    } else if percent >= 100u32 {
+        out.push("1")
+    } else {
+        out.push("0.")
+        if percent < 10u32 { out.push("0") }
+        out.push_u64(percent.to_u64())
+    }
+    out.push(")")
+}
+
+// The light and dark shadows differ in color and opacity, never in shape.
+// Strength is the opacity of the medium shadow. The others keep their share of it.
+priv fn th_style_shadow(shape: str, c: Rgb, step: u32, medium: u32, strength: u32) -> str {
+    let out: str = shape
+    out.push(" ")
+    th_style_push_rgba(mut out, c, (step * strength * 2u32 + medium) / (medium * 2u32))
+    out
+}
+
+/// The four shadows of a style. The default color and strength give exactly
+/// `ElevationScale.dark()` or `ElevationScale.light()`.
+@noinline
+pub fn theme_style_elevation(s: ThemeStyleTokens) -> ElevationScale {
+    let c: Rgb = s.shadow_color
+    let n: u32 = s.shadow_strength
+    let m: u32 = if s.is_dark { 52u32 } else { 12u32 }
+    ElevationScale {
+        xs: th_style_shadow("0 1px 2px", c, if s.is_dark { 35u32 } else { 6u32 }, m, n),
+        sm: th_style_shadow("0 2px 6px", c, if s.is_dark { 42u32 } else { 8u32 }, m, n),
+        md: th_style_shadow("0 8px 24px", c, m, m, n),
+        lg: th_style_shadow("0 18px 48px", c, if s.is_dark { 66u32 } else { 18u32 }, m, n),
+    }
+}

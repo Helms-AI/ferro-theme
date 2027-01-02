@@ -63,12 +63,14 @@ pub fn validated_theme_preview_json(source: str) -> str {
     }
 }
 
-/// Resolve a shared preference record and its optional installed file in one
-/// host call. A failed read or mismatched file must not replace a good snapshot.
+// Both host calls accept and reject the same theme inputs. They differ only in
+// which half of the appearance they write.
 @noinline
-pub fn resolve_theme_snapshot_json(
+priv fn th_host_json(
     preferences: str,
     source: str,
+    style: str,
+    wants_style: bool,
     is_dark: bool,
     high_contrast: bool,
     reduced_motion: bool,
@@ -84,7 +86,9 @@ pub fn resolve_theme_snapshot_json(
     env.reduced_motion = reduced_motion
     if is_official_theme_id(prefs.theme) {
         if source.len() != 0u64 { return "" }
-        return emit_theme_snapshot_json(resolve_theme_snapshot(prefs, env))
+        let builtin: ThemeSnapshot = resolve_theme_snapshot(prefs, env)
+        if wants_style { return th_style_host_json(builtin, Option<ThemePackage>.None, style) }
+        return emit_theme_snapshot_json(builtin)
     }
     let package: ThemePackage = match validate_theme_package_json(source) {
         .Ok(p) => p,
@@ -96,5 +100,20 @@ pub fn resolve_theme_snapshot_json(
     while i < id.len() && id.byte(i) != 46u8 { i = i + 1u64 }
     let snapshot: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, id[0u64..i], package, content_revision)
     if snapshot.fallback == ThemeFallback.UnknownTheme { return "" }
+    if wants_style { return th_style_host_json(snapshot, Option<ThemePackage>.Some(package), style) }
     emit_theme_snapshot_json(snapshot)
+}
+
+/// Resolve a shared preference record and its optional installed file in one
+/// host call. A failed read or mismatched file must not replace a good snapshot.
+@noinline
+pub fn resolve_theme_snapshot_json(
+    preferences: str,
+    source: str,
+    is_dark: bool,
+    high_contrast: bool,
+    reduced_motion: bool,
+    content_revision: u64,
+) -> str {
+    th_host_json(preferences, source, "", false, is_dark, high_contrast, reduced_motion, content_revision)
 }

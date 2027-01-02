@@ -1,0 +1,136 @@
+// CSS for the optional style. A host appends this block after the theme's own block.
+namespace theme;
+
+priv fn th_style_css_rgb(mut out: str, name: str, c: Rgb) {
+    out.push("  --ui-")
+    out.push(name)
+    out.push(": ")
+    th_css_push_rgb(mut out, c)
+}
+
+priv fn th_style_css_px(mut out: str, name: str, v: u32) {
+    out.push("  --ui-")
+    out.push(name)
+    out.push(": ")
+    th_css_push_px(mut out, v)
+}
+
+priv fn th_style_css_text(mut out: str, name: str, value: str) {
+    out.push("  --ui-")
+    out.push(name)
+    out.push(": ")
+    out.push(value)
+    out.push(";\n")
+}
+
+priv fn th_style_css_ratio(mut out: str, name: str, percent: u32, unit: str) {
+    out.push("  --ui-")
+    out.push(name)
+    out.push(": ")
+    out.push_u64((percent / 100u32).to_u64())
+    out.push(".")
+    if percent % 100u32 < 10u32 { out.push("0") }
+    out.push_u64((percent % 100u32).to_u64())
+    out.push(unit)
+    out.push(";\n")
+}
+
+priv fn th_style_css_tracking(tracking: HeadingTracking) -> str {
+    match tracking {
+        .Tight => "-0.02em",
+        .Normal => "normal",
+        .Wide => "0.04em",
+    }
+}
+
+/// Write the style with the selector of the theme block that it follows. Names that
+/// the theme block also has keep their meaning. All other names are new.
+@noinline
+pub fn push_theme_style_css_vars(mut out: str, selector: str, t: ThemeTokens, s: ThemeStyleTokens) {
+    let next: ThemeTokens = apply_theme_style(t, s)
+    let shadow: ElevationScale = theme_style_elevation(s)
+    out.push(selector)
+    out.push(" {\n")
+    th_style_css_text(mut out, "shadow-xs", shadow.xs)
+    th_style_css_text(mut out, "shadow-sm", shadow.sm)
+    th_style_css_text(mut out, "shadow-md", shadow.md)
+    th_style_css_text(mut out, "shadow-lg", shadow.lg)
+    th_style_css_rgb(mut out, "overlay-bg", s.overlay_bg)
+    th_style_css_rgb(mut out, "overlay-border", s.overlay_border)
+    out.push("  --ui-scrim: ")
+    th_style_push_rgba(mut out, s.scrim_color, s.scrim_opacity_percent)
+    out.push(";\n")
+    th_style_css_px(mut out, "radius-md", next.radius_md)
+    th_style_css_px(mut out, "radius-lg", next.radius_lg)
+    th_style_css_px(mut out, "radius-xl", next.radius_xl)
+    th_style_css_px(mut out, "surface-radius", next.atoms.surface.radius_px)
+    th_style_css_px(mut out, "border-w", next.border_w_px)
+    th_style_css_px(mut out, "btn-border-w", next.atoms.button.border_w_px)
+    th_style_css_px(mut out, "input-border-w", next.atoms.input.border_w_px)
+    th_style_css_px(mut out, "badge-border-w", next.atoms.badge.border_w_px)
+    th_style_css_px(mut out, "zonelock-border-w", next.atoms.zone_lock.border_w_px)
+    th_style_css_px(mut out, "focus-ring-w", next.focus_ring_w_px)
+    th_style_css_px(mut out, "focus-ring-offset", s.focus_ring_offset_px)
+    out.push("  --ui-opacity-disabled: ")
+    th_css_push_opacity(mut out, next.opacity_disabled_x100)
+    out.push("  --ui-press-scale: ")
+    th_css_push_opacity(mut out, s.press_scale_percent)
+    th_style_css_text(mut out, "ease", next.ease_curve)
+    th_style_css_px(mut out, "body-size", s.body_size_px)
+    th_style_css_px(mut out, "caption-size", s.caption_size_px)
+    th_style_css_px(mut out, "code-size", s.code_size_px)
+    out.push("  --ui-heading-weight: ")
+    th_css_push_u32(mut out, s.heading_weight)
+    out.push("  --ui-label-weight: ")
+    th_css_push_u32(mut out, s.label_weight)
+    th_style_css_px(mut out, "heading-size", s.heading_size_px)
+    th_style_css_ratio(mut out, "body-line-height", s.body_line_height_percent, "")
+    th_style_css_ratio(mut out, "heading-line-height", s.heading_line_height_percent, "")
+    th_style_css_text(mut out, "heading-tracking", th_style_css_tracking(s.heading_tracking))
+    th_style_css_ratio(mut out, "icon-stroke", s.icon_stroke_percent, "px")
+    th_style_css_text(mut out, "icon-caps", icon_caps_name(s.icon_caps))
+    th_style_css_rgb(mut out, "hover-bg", s.hover_bg)
+    th_style_css_rgb(mut out, "pressed-bg", s.pressed_bg)
+    th_style_css_rgb(mut out, "selected-bg", s.selected_bg)
+    th_style_css_rgb(mut out, "selected-fg", s.selected_fg)
+    th_style_css_rgb(mut out, "link", s.link)
+    th_style_css_rgb(mut out, "link-visited", s.link_visited)
+    th_style_css_rgb(mut out, "code-keyword", s.code_keyword)
+    th_style_css_rgb(mut out, "code-string", s.code_string)
+    th_style_css_rgb(mut out, "code-comment", s.code_comment)
+    th_style_css_rgb(mut out, "code-type", s.code_type)
+    th_style_css_rgb(mut out, "code-function", s.code_function)
+    th_style_css_rgb(mut out, "code-number", s.code_number)
+    th_style_css_rgb(mut out, "diff-added", s.diff_added)
+    th_style_css_rgb(mut out, "diff-added-bg", s.diff_added_bg)
+    th_style_css_rgb(mut out, "diff-removed", s.diff_removed)
+    th_style_css_rgb(mut out, "diff-removed-bg", s.diff_removed_bg)
+    th_style_css_rgb(mut out, "chart-seq-1", s.sequential_1)
+    th_style_css_rgb(mut out, "chart-seq-2", s.sequential_2)
+    th_style_css_rgb(mut out, "chart-seq-3", s.sequential_3)
+    th_style_css_rgb(mut out, "chart-seq-4", s.sequential_4)
+    th_style_css_rgb(mut out, "chart-seq-5", s.sequential_5)
+    th_style_css_rgb(mut out, "chart-div-1", s.diverging_1)
+    th_style_css_rgb(mut out, "chart-div-2", s.diverging_2)
+    th_style_css_rgb(mut out, "chart-div-3", s.diverging_3)
+    th_style_css_rgb(mut out, "chart-div-4", s.diverging_4)
+    th_style_css_rgb(mut out, "chart-div-5", s.diverging_5)
+    th_style_css_rgb(mut out, "term-black", s.ansi_black)
+    th_style_css_rgb(mut out, "term-white", s.ansi_white)
+    th_style_css_rgb(mut out, "term-bright-black", s.ansi_bright_black)
+    th_style_css_rgb(mut out, "term-bright-red", s.ansi_bright_red)
+    th_style_css_rgb(mut out, "term-bright-green", s.ansi_bright_green)
+    th_style_css_rgb(mut out, "term-bright-yellow", s.ansi_bright_yellow)
+    th_style_css_rgb(mut out, "term-bright-blue", s.ansi_bright_blue)
+    th_style_css_rgb(mut out, "term-bright-magenta", s.ansi_bright_magenta)
+    th_style_css_rgb(mut out, "term-bright-cyan", s.ansi_bright_cyan)
+    th_style_css_rgb(mut out, "term-bright-white", s.ansi_bright_white)
+    out.push("}\n")
+}
+
+/// The style block for `:root`.
+pub fn emit_theme_style_css_vars(t: ThemeTokens, s: ThemeStyleTokens) -> str {
+    let out: str = ""
+    push_theme_style_css_vars(mut out, ":root", t, s)
+    out
+}
